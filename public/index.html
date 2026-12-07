@@ -7345,6 +7345,221 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     }
   ]);
 
+  /* ---------- More daily tasks (Dec 2026) ----------
+     13 short tasks: the Appointment Setter line had none, three goals had none (rcm-verify, dent-insurance,
+     adm-urgent), and every other line gets one more. They also feed the Daily Challenge. Some have a twist. */
+  function whoOf(id) { var c = find(CLIENTS, id); return { name: c.name, biz: c.biz, color: c.color, initials: c.initials }; }
+  ROUTINE.scenes = ROUTINE.scenes.concat([
+    {
+      id: "r-appt-vm", type: "Daily check", title: "The voicemail", tags: ["voicemail", "cold-call"], lesson: "calls", who: whoOf("harbor"),
+      msg: "(Your call goes to voicemail.)",
+      notes: ["Script: your name, the company, one reason, a callback number, under 20 seconds", "Rule: never say it's urgent when it isn't"],
+      options: [
+        { t: "Leave your name, the company, one reason and the number, in under 20 seconds.", r: 3,
+           why: "Short and clear, exactly as the script asks. People ignore long voicemails." },
+        { t: "Say it's urgent and ask them to call back today, so they're more likely to reply.", r: 0,
+           why: "It isn't urgent. A false alarm breaks the rule and loses trust when they call back." },
+        { t: "Hang up without leaving a message, and try calling again in an hour.", r: 1,
+           why: "A short message is part of the script, and it tells them who called." },
+        { t: "Explain the full offer, so they know everything before they call back.", r: 2,
+           why: "Too long. Keep it under 20 seconds, with one reason to call back." }
+      ],
+      tip: "Voicemails: name, company, one reason, number. Short wins."
+    },
+    {
+      id: "r-appt-email", type: "Daily check", title: "“Just send me an email”", tags: ["objection", "cold-call"], lesson: "calls", who: whoOf("whitfield"),
+      msg: "(A prospect says: “I'm busy right now. Just send me an email.”)",
+      notes: ["Goal: a 15-minute call", "Rule: when someone asks for email, agree and ask one short question first"],
+      options: [
+        { t: "Agree, then ask for the best email and whether next week suits them for a call.", r: 3,
+           why: "You respect their request and still get a clear next step." },
+        { t: "Keep talking about the offer, since busy people often agree if you push a little.", r: 0,
+           why: "They told you they're busy. Pushing turns a maybe into a no." },
+        { t: "Say okay, thank them, and end the call without getting an email address.", r: 1,
+           why: "You agreed to email them but have no address to send it to." },
+        { t: "Agree, and ask for their best email address.", r: 2,
+           why: "Good, but one short question about a call time keeps the door open." }
+      ],
+      tip: "Agree to the email, then ask one short question that sets up the next step."
+    },
+    {
+      id: "r-appt-crm", type: "Daily check", title: "After the booking", tags: ["crm", "booking"], lesson: "calls", who: whoOf("northpeak"),
+      msg: "(You just booked a demo for Thursday at 2pm, the prospect's time, which is Central.)",
+      notes: ["CRM rule: log the call, set the stage to “Meeting booked”, and add the meeting time with its time zone"],
+      options: [
+        { t: "Log the call, set Meeting booked, and add Thursday 2pm Central.", r: 3,
+           why: "Everything the rule asks for. The time zone stops anyone joining at the wrong time." },
+        { t: "Skip the CRM for now, since the meeting is already in the calendar anyway.", r: 0,
+           why: "The team works from the CRM. Without it, nobody else knows the demo is booked." },
+        { t: "Log the call with the note “booked”, and leave the stage as it was.", r: 1,
+           why: "The pipeline would still show the lead as not booked." },
+        { t: "Log the call and set the stage to Meeting booked.", r: 2,
+           why: "Almost. Add the time and time zone, so the meeting isn't missed." }
+      ],
+      tip: "After every booking: log it, move the stage, and write the time with its time zone."
+    },
+    {
+      id: "r-rcm-verify", type: "Daily check", title: "“Inactive”", tags: ["rcm-verify"], lesson: "rcm-insurance", who: whoOf("bayside"),
+      msg: "(A new patient's visit is tomorrow. The insurance portal says her plan is “inactive”.)",
+      notes: ["Rule: if coverage can't be confirmed, contact the patient the day before", "You can message patients through the portal"],
+      options: [
+        { t: "Message her today for her current insurance, and note it in her account.", r: 3,
+           why: "She has time to send new details, and the note tells the front desk." },
+        { t: "Leave it, since the portal is sometimes wrong and the claim may still go through.", r: 0,
+           why: "If the plan really ended, she gets a surprise bill. Check first." },
+        { t: "Cancel her visit tomorrow, since she has no active insurance right now.", r: 1,
+           why: "She may have new insurance, or want to pay. Cancelling isn't your decision." },
+        { t: "Note it in her account so the front desk can ask tomorrow.", r: 2,
+           why: "Better than nothing, but a message today gives her time to find the right card." }
+      ],
+      tip: "Check insurance the day before, and give the patient time to fix it."
+    },
+    {
+      id: "r-dent-max", type: "Daily check", title: "Will insurance cover it?", tags: ["dent-insurance", "dent-patient"], lesson: "dent-insurance", who: whoOf("mori"),
+      msg: "(A patient asks: “Will my insurance cover my crown next week?”)",
+      notes: ["Her plan pays 50% of crowns", "Yearly maximum: $1,500. She has already used $1,350 this year", "The crown costs $1,200"],
+      options: [
+        { t: "Explain only $150 of her yearly maximum is left, and offer a written estimate.", r: 3,
+           why: "Half of $1,200 would be $600, but only $150 is left. She needs to know before treatment." },
+        { t: "Tell her yes, her plan pays half of crowns, so she'll pay about $600.", r: 0,
+           why: "The maximum is nearly used up. She'd pay about $1,050, not $600." },
+        { t: "Tell her to call her insurance company to ask about it.", r: 1,
+           why: "You already have the numbers. Answer her yourself." },
+        { t: "Tell her the plan pays 50% of crowns, and that you'll check the rest for her later.", r: 2,
+           why: "True, but the yearly maximum changes everything. Tell her now." }
+      ],
+      tip: "Before quoting a percentage, check how much of the yearly maximum is left."
+    },
+    {
+      id: "r-adm-urgent", type: "Daily check", title: "The courier is late", tags: ["adm-urgent", "adm-vendor"], lesson: "comm", who: whoOf("bakery"),
+      msg: "(The courier texts: running an hour late. The birthday cake must arrive by 2pm. The party starts at 3pm.)",
+      notes: ["Another courier can collect at 1:30pm for $15 more", "Lina decides on extra costs", "The customer's number is on the order"],
+      options: [
+        { t: "Tell Lina now: an hour late, or the other courier at 1:30 for $15. Ask which.", r: 3,
+           why: "She gets the problem and the fix in one message, while there's still time." },
+        { t: "Book the other courier yourself, since a birthday party matters far more than $15.", r: 0,
+           why: "Probably right, but extra costs are Lina's call. One quick message keeps it hers." },
+        { t: "Wait and see, since couriers often make up time on the road.", r: 1,
+           why: "If they don't, the cake is late for a birthday. Act while there's time." },
+        { t: "Text the customer that the cake might be about an hour late.", r: 2,
+           why: "Honest, but there may still be a way to be on time. Ask Lina first." }
+      ],
+      tip: "When a delivery slips, bring the owner the fix and its cost, fast."
+    },
+    {
+      id: "r-smm-gift", type: "Daily check", title: "“Free flowers for a post?”", tags: ["smm-brand", "smm-community"], lesson: "smm-content", who: whoOf("sprout"),
+      msg: "(A DM: “I have 50,000 followers. Send me a free bouquet and I'll post about you.”)",
+      notes: ["Hana decides on all partnerships", "Gifted posts must be labeled"],
+      options: [
+        { t: "Thank them, say Hana handles partnerships, and pass the details to Hana.", r: 3,
+           why: "Polite, honest, and the decision goes to the person who makes it." },
+        { t: "Promise a free bouquet, since 50,000 followers is great free advertising.", r: 0,
+           why: "Partnerships are Hana's decision, and you haven't checked the account is real." },
+        { t: "Ignore the message, since most offers like this turn out to be fake.", r: 1,
+           why: "Some are real. Hana should decide, not silence." },
+        { t: "Reply that the shop doesn't give away free bouquets.", r: 2,
+           why: "That's Hana's call. Pass it on instead of deciding for her." }
+      ],
+      tip: "Partnership offers go to the owner, with the details."
+    },
+    {
+      id: "r-lead-dup", type: "Daily check", title: "Same person, two forms", tags: ["lead-crm"], lesson: "lead-crm", who: whoOf("lantern"),
+      msg: "(The same person filled in two quote forms today, with the same email.)",
+      notes: ["Rule: merge contacts that share an email", "Merging keeps both forms' notes"],
+      options: [
+        { t: "Merge the two contacts, so both notes stay on one record.", r: 3,
+           why: "The rule covers it, nothing is lost, and the lead gets one set of messages." },
+        { t: "Delete the newer contact, since it's just a copy of the first one.", r: 0,
+           why: "Deleting loses the second form's notes. Merge instead." },
+        { t: "Leave both contacts, since two forms might mean they're extra interested.", r: 1,
+           why: "Two records mean two sets of automatic messages to one person." },
+        { t: "Merge them later this week, when you do the full CRM clean-up.", r: 2,
+           why: "Until then, both records send messages. Merge now, it takes a minute." }
+      ],
+      tip: "Merge duplicates as soon as you see them. Automations don't wait."
+    },
+    {
+      id: "r-ops-role", type: "Daily check", title: "“Just to check my classes”", tags: ["ops-access"], lesson: "ops-access", who: whoOf("juniper"),
+      msg: "(A part-time instructor asks for the admin login to the booking tool, “just to check my classes”.)",
+      notes: ["Rule: instructors get the instructor role, never admin", "You can create instructor logins"],
+      options: [
+        { t: "Create an instructor login for them and send it.", r: 3,
+           why: "They get what they need, with only the access their role allows." },
+        { t: "Send the admin login, since they only want to look at their classes.", r: 0,
+           why: "Admin can change and delete everything. The rule says instructor role only." },
+        { t: "Tell them they can't have access to the booking tool.", r: 1,
+           why: "They can, with the right role. You're allowed to create it." },
+        { t: "Ask Mia whether they should get access to the booking tool.", r: 2,
+           why: "The rule already answers it. Create the instructor login." }
+      ],
+      tip: "Give people the smallest access that does the job."
+    },
+    {
+      id: "r-med-two", type: "Daily check", title: "Two messages", tags: ["messages"], lesson: "medical", who: whoOf("clinic"),
+      msg: "(Two new portal messages. One asks to move a visit next month. One says: “My chest feels tight and I'm short of breath.”)",
+      notes: ["Emergency rule: chest pain or trouble breathing means tell the person to call emergency services now, and alert the nurse"],
+      options: [
+        { t: "Answer the chest message first, using the emergency rule, and alert the nurse.", r: 3,
+           why: "Possible emergency first, by the rule. The reschedule can wait a few minutes." },
+        { t: "Answer them in the order they came in, starting with the request to move next month's visit.", r: 0,
+           why: "Arrival order doesn't matter here. The chest message could be an emergency." },
+        { t: "Book the chest-tightness patient into the next free appointment.", r: 1,
+           why: "The rule says emergency services now, not an appointment." },
+        { t: "Alert the nurse about the chest message, then do the reschedule.", r: 2,
+           why: "Good, but also tell the patient to call emergency services, as the rule says." }
+      ],
+      tip: "Read every message before answering any. Possible emergencies go first."
+    },
+    {
+      id: "r-ec-price", type: "Daily check", title: "$4.50 instead of $45", tags: ["ec-listings", "ec-orders"], lesson: "ecom", who: whoOf("bloom"),
+      msg: "(You notice a $45 product is listed at $4.50. Three orders came in this morning.)",
+      notes: ["Rule: you can fix listing mistakes right away", "The owner decides what happens to orders placed at a wrong price"],
+      options: [
+        { t: "Fix the price now, and tell the owner about the 3 orders so she can decide.", r: 3,
+           why: "You stop more orders at the wrong price, and the owner handles the ones already placed." },
+        { t: "Cancel the 3 orders, since the price was clearly a mistake.", r: 0,
+           why: "Those customers paid in good faith. What happens to them is the owner's call." },
+        { t: "Leave the listing as it is until the owner is back, since setting prices is her decision.", r: 1,
+           why: "Every hour brings more orders at $4.50. The rule lets you fix it." },
+        { t: "Fix the price right away.", r: 2,
+           why: "Right fix, but the owner needs to know about the 3 orders." }
+      ],
+      tip: "Fix what the rules allow at once. Pass on what they don't."
+    },
+    {
+      id: "r-sup-caps", type: "Daily check", title: "“THIRD TIME ASKING”", tags: ["inbox", "escalate"], lesson: "support", who: whoOf("shop"),
+      msg: "(An email in capital letters: “THIRD TIME ASKING. WHERE IS MY ORDER??”)",
+      notes: ["Her first two emails got no reply", "Tracking says it was delivered yesterday, to a neighbor"],
+      options: [
+        { t: "Apologize for the missed replies, share what tracking shows, and offer to help find it.", r: 3,
+           why: "You own the delay, give real facts, and stay with her until it's found." },
+        { t: "Reply that the order was delivered yesterday, so the problem must be on her side, not yours.", r: 0,
+           why: "She was ignored twice. Blaming her makes it much worse." },
+        { t: "Wait a day for her to calm down before replying.", r: 1,
+           why: "She's waited for two emails already. Reply now." },
+        { t: "Apologize and send her the tracking link.", r: 2,
+           why: "Good start, but the parcel went to a neighbor. Offer to help find it." }
+      ],
+      tip: "An angry customer usually has a reason. Own the delay first."
+    },
+    {
+      id: "r-exec-tz", type: "Daily check", title: "9am for whom?", tags: ["exec-calendar"], lesson: "cal", who: whoOf("ng"),
+      msg: "Book a call with our London client at 9am my time, please.",
+      notes: ["Rachel is in New York, 5 hours behind London", "The client works 9am to 5pm London time"],
+      options: [
+        { t: "Book 9am New York, which is 2pm London, and show both times in the invite.", r: 3,
+           why: "It fits both days, and both people see their own time." },
+        { t: "Book it for 9am London time, since London is where the client and their team work.", r: 0,
+           why: "That's 4am for Rachel. She said 9am her time." },
+        { t: "Email the client to ask which time zone they're in.", r: 1,
+           why: "You already know: London. Book it." },
+        { t: "Book 9am New York time, and put only that one time in the calendar invite.", r: 2,
+           why: "Right time, but the client may read it wrong. Show London time too." }
+      ],
+      tip: "With time zones, check both working days and show both times."
+    }
+  ]);
+
   var LINES = [
     { id: "support", name: "Customer Support Line", color: "--l-support", minXp: 0,
       blurb: "Real support work for small businesses, from first replies to urgent messages.",
