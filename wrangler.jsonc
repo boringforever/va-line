@@ -1,0 +1,8 @@
+{
+	// Static site: Cloudflare serves everything in ./public. No Worker code needed.
+	"name": "va-line",
+	"compatibility_date": "2026-11-06",
+	"assets": {
+		"directory": "./public"
+	}
+}

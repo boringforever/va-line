@@ -1,0 +1,11 @@
+# Private working folders: never publish these.
+.claude/
+canva/
+docs/
+game-images/
+reports/
+research_notes/
+referenced-chatgpt-conversation-this-is-an/
+*.bundle
+.env
+.env.*
