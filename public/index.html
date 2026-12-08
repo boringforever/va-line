@@ -639,6 +639,10 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 .locked-lesson .l-title { flex: 1; }
 .locked-lesson p { margin: 6px 0 0; font-size: 0.88rem; }
 .core-tag.adv-tag { color: var(--muted); }
+.lg-head { margin: 22px 0 2px; font-size: 1.15rem; }
+.lg-note { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
+.lg-line { margin: 14px 0 8px; font-size: 1rem; display: flex; align-items: center; }
+.lg-line .line-ic { width: 22px; height: 22px; vertical-align: 0; }
 .core-tag { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--panel-2); color: var(--accent); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle; }
 .l-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--edge); }
 .l-why { color: var(--muted); }
@@ -8955,13 +8959,40 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     h += '<section class="card guide-prog"><div class="g-row"><span><strong class="mono">' + done + "/" + N + '</strong> lessons done</span><span class="dim mono">+' + done * LEARN_XP + " XP</span></div>" +
       '<div class="bar" role="img" aria-label="' + pct + ' percent of lessons done"><i style="width:' + pct + '%"></i></div></section>';
     h += '<p class="disclaimer">These notes come from research on topics VA courses and guides often cover. They\'re a starting point, not official training or legal advice, and they won\'t fit every client. When a client has their own rules, theirs come first.</p>';
-    h += '<div class="lessons">' + LESSONS.map(lessonHTML).join("") + "</div>";
+    h += guideGroupsHTML();
     return h;
   }
   function lessonLocked(L) {
     if (!L.lock || state.learn[L.id]) return false;
     for (var i = 0; i < RANKS.length; i++) if (RANKS[i].name.indexOf(L.lock) === 0) return rankIndex(totalXp()) < i;
     return false;
+  }
+  /* Field Guide order (owner's request, Dec 2026): what a new VA should learn first comes first.
+     1 the 12 core lessons, from talking to clients to line basics; 2 everyday skills; 3 lessons for each line,
+     Start here lines first; 4 advanced lessons (with a rank lock) always at the bottom. */
+  var BASICS_ORDER = ["comm", "privacy", "prio", "limits", "email", "cal", "eod", "sop", "scope", "support", "ecom", "medical"];
+  var EVERYDAY_ORDER = ["firstweek", "update", "files", "data", "research", "ai", "mistakes"];
+  function guideGroupsHTML() {
+    var used = {}, h = "";
+    function take(list) { return list.filter(function (L) { if (!L || used[L.id]) return false; used[L.id] = 1; return true; }); }
+    function group(title, note, list) {
+      return list.length ? '<h2 class="lg-head">' + title + '</h2><p class="lg-note">' + note + '</p><div class="lessons">' + list.map(lessonHTML).join("") + "</div>" : "";
+    }
+    var advanced = LESSONS.filter(function (L) { return L.lock; });
+    advanced.forEach(function (L) { used[L.id] = 1; });
+    h += group("Start with the basics", "The 12 core lessons. Every VA needs these, and they help open the Step up lines.",
+      take(BASICS_ORDER.map(function (id) { return find(LESSONS, id); })));
+    h += group("Everyday skills", "Habits that make clients trust you, whatever line you work in.",
+      take(EVERYDAY_ORDER.map(function (id) { return find(LESSONS, id); })));
+    var perLine = "";
+    LINES.forEach(function (ln) {
+      var list = take(LESSONS.filter(function (L) { return L.lines && L.lines[0] === ln.id && CORE_LESSONS.indexOf(L.id) < 0; }));
+      if (list.length) perLine += '<h3 class="lg-line" style="--c: var(' + ln.color + ')">' + lineIcon(ln.id, "line-ic") + ln.name.replace(/ Line$/, "") + '</h3><div class="lessons">' + list.map(lessonHTML).join("") + "</div>";
+    });
+    if (perLine) h += '<h2 class="lg-head">Lessons for each line</h2><p class="lg-note">Read these before you take clients in that line.</p>' + perLine;
+    h += group("Everything else", "", take(LESSONS.slice()));
+    h += group("Advanced", "These open as you move up the ranks.", advanced);
+    return h;
   }
   function lessonHTML(L) {
     if (lessonLocked(L)) {
