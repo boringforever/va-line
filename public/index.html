@@ -359,6 +359,8 @@ button.opt:hover { border-color: var(--fg); }
 @keyframes cta-pulse { 0% { box-shadow: 0 0 0 0 var(--accent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
 .btn.big { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: 0.02em; padding: 12px 56px; border-radius: 12px; }
 .w-note { font-size: 0.85rem; color: var(--muted); max-width: 34em; }
+.credit { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+.credit a { color: var(--accent); font-weight: 600; }
 .w-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
 .feats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 460px; }
 .feat { font-size: 0.85rem; font-weight: 600; padding: 5px 12px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--edge); }
@@ -8424,7 +8426,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       h += "<section id=\"line-route\">" + lineHeading(vl) + '<ul class="route" style="--line: var(' + vl.color + ')">' +
         vl.clients.map(function (c) { return stationHTML(c, c.id === hereId, xp); }).join("") + "</ul></section>";
     }
-    h += '<footer class="foot"><p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
+    h += '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
     if (resetAsk) h += '<div class="confirm"><span>Erase all progress?</span><button type="button" class="btn small" data-act="reset-yes">Yes, erase</button><button type="button" class="btn small ghost" data-act="reset-no">Cancel</button></div>';
     else h += '<button type="button" class="link" data-act="reset">Reset progress</button>';
     return h + "</footer>";
@@ -8526,7 +8528,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     /* Difficulty comes from the level, not the line. */
     h += '<ul class="w-levels" aria-label="How levels get harder"><li><b>Lv 1</b> Beginner: free hints</li><li><b>Lv 2</b> Intermediate: hints lower your score</li><li><b>Lv 3</b> Advanced: 90-second timer</li><li><b>Lv 4</b> Expert: 2 risky answers end the shift</li></ul>';
     h += '<ul class="feats" aria-label="Kinds of tasks"><li class="feat">Choose the best answer</li><li class="feat">Put steps in order</li><li class="feat">Spot the mistakes</li><li class="feat">Take mock calls</li><li class="feat">Beat the clock</li></ul>';
-    h += '<p class="w-note">Built to help you get ready for real VA work. The clients are made up, but the tasks are based on research into what VAs actually do every day, so every round practices habits clients look for. Use it alongside real training and practice: no game can promise you a skill or a job. A real client\'s rules always come first. Progress saves in this browser only.</p></section>';
+    h += '<p class="w-note">Built to help you get ready for real VA work. The clients are made up, but the tasks are based on research into what VAs actually do every day, so every round practices habits clients look for. Use it alongside real training and practice: no game can promise you a skill or a job. A real client\'s rules always come first. Progress saves in this browser only.</p>' + CREDIT + "</section>";
     return h;
   }
 
@@ -9680,6 +9682,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
   }
+  /* The maker's credit (owner's pseudonym), shown on the welcome screen and the map footer. */
+  var CREDIT = '<p class="credit">Made by <a href="https://github.com/boringforever" target="_blank" rel="noopener">boringforever</a> · <a href="https://github.com/boringforever/va-line" target="_blank" rel="noopener">Open source on GitHub</a></p>';
   function siteUrl() { try { return location.origin + location.pathname; } catch (e) { return "https://va-line.pages.dev/"; } }
   function niceDate() { try { return new Date().toLocaleDateString("en", { month: "short", day: "numeric" }); } catch (e) { return ymd(new Date()); } }
 
