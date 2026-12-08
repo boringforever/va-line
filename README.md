@@ -22,7 +22,8 @@ No sign-up and no download. It works on your phone or computer.
 4. Open your desk. Tasks arrive as messages in apps like email, chat or a help desk.
 5. Read the task and the notes under **What you know**, then choose what you would do.
 6. See how your choice lands, why, and what the best move was.
-7. Earn XP and stars to climb from **Trainee** to **Senior VA**.
+7. Earn XP to climb from **Trainee** to **Senior VA**. Each shift gives up to 3 stars (50%, 65%, 85%).
+8. Get **100%** with a client to open the next level of clients in that line.
 
 Tap any underlined word to see what it means.
 

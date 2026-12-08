@@ -375,6 +375,8 @@ button.opt:hover { border-color: var(--fg); }
 @keyframes cta-pulse { 0% { box-shadow: 0 0 0 0 var(--accent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
 .btn.big { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: 0.02em; padding: 12px 56px; border-radius: 12px; }
 .w-note { font-size: 0.85rem; color: var(--muted); max-width: 34em; }
+.lvl-open { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--r-best) 16%, transparent); font-weight: 600; }
+.lvl-next { margin: 10px 0; font-size: 0.9rem; color: var(--muted); }
 .credit { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .credit a { color: var(--accent); font-weight: 600; }
 .w-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
@@ -7797,10 +7799,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   var STEP_STREAK = 10;
   function coreDone() { return CORE_LESSONS.filter(function (id) { return state.learn[id]; }).length; }
   function trustedIx() { for (var i = 0; i < RANKS.length; i++) if (RANKS[i].name.indexOf("Trusted") === 0) return i; return 3; }
+  function starStepDone() {
+    return CLIENTS.some(function (c) { return c.line && c.line.tier === "start" && c.level === 2 && state.runs[c.id] && state.runs[c.id].stars === 3; });
+  }
   function stepOpen() {
     if (state.stepUp) return true;
     var played = Object.keys(state.runs).some(function (id) { var c = find(CLIENTS, id); return c && c.line && c.line.tier === "step"; });
-    if (played || coreDone() >= CORE_LESSONS.length || rankIndex(totalXp()) >= trustedIx() || state.bestStreak >= STEP_STREAK) state.stepUp = true;
+    if (played || coreDone() >= CORE_LESSONS.length || rankIndex(totalXp()) >= trustedIx() || state.bestStreak >= STEP_STREAK || starStepDone()) state.stepUp = true;
     return state.stepUp;
   }
   function stepGateHTML() {
@@ -7809,12 +7814,29 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     return '<div class="card step-gate"><p class="eyebrow">Locked: specialist line</p><p>Step up lines open after the basics. Do <strong>any one</strong> of these:</p><ul class="gate-list">' +
       row(cd >= CORE_LESSONS.length, "Pass the 12 core Field Guide lessons (marked Core)", cd + " of " + CORE_LESSONS.length + " passed") +
       row(ri >= trustedIx(), "Reach the Trusted VA rank", "You're " + RANKS[ri].name + " now") +
+      row(starStepDone(), "Get 3 stars with a Level 2 client in a Start here line", starStepDone() ? "Done" : "Not yet") +
       row(bs >= STEP_STREAK, "Make " + STEP_STREAK + " best moves in a row, without hints", "Your best run: " + bs + " of " + STEP_STREAK) +
       '</ul><p class="dim">Already a VA? The last one is your fastest way in. Practice in the Start here lines first.</p>' +
       '<div class="row-btns"><button type="button" class="btn small" data-act="guide">Open the Field Guide</button></div></div>';
   }
   function lineUnlocked(l) { return (l.tier !== "step" || stepOpen()) && totalXp() >= l.minXp; }
-  function unlocked(c) { return (!c.line || lineUnlocked(c.line)) && totalXp() >= c.minXp; }
+  /* Level gate (owner's rule, Dec 2026): inside each line, the next client level opens only after a perfect shift (100%)
+     with a client of the level below in that same line. Clients the player already played stay open (old saves). */
+  function prevLevel(c) {
+    var p = 0;
+    c.line.clients.forEach(function (o) { if (o.level < c.level && o.level > p) p = o.level; });
+    return p;
+  }
+  function levelPassed(line, lvl) {
+    return line.clients.some(function (o) { return o.level === lvl && state.runs[o.id] && state.runs[o.id].pct >= 100; });
+  }
+  function levelOpen(c) {
+    if (!c.line) return true;
+    var p = prevLevel(c);
+    return !p || levelPassed(c.line, p) || !!state.runs[c.id];
+  }
+  function levelLockText(c) { return "Get 100% with a Level " + prevLevel(c) + " client in this line to open it."; }
+  function unlocked(c) { return (!c.line || lineUnlocked(c.line)) && levelOpen(c); }
 
   function streakNow() {
     var last = state.streak.last;
@@ -8085,11 +8107,17 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var pct = Math.round((total / max) * 100);
     var stars = pct >= 85 ? 3 : pct >= 65 ? 2 : pct >= 50 ? 1 : 0;
     run.result = { total: total, max: max, pct: pct, stars: stars };
+    var line = run.client.line, wasLocked = line ? line.clients.filter(function (o) { return !unlocked(o); }) : [];
     var rec = state.runs[run.client.id] || { pct: 0, stars: 0, tries: 0 };
     rec.tries++;
     if (pct > rec.pct) rec.pct = pct;
     if (stars > rec.stars) rec.stars = stars;
     state.runs[run.client.id] = rec;
+    var opened = wasLocked.filter(unlocked);
+    run.result.opened = opened.length ? opened[0].level : 0;
+    /* the next level in this line that this client can still open */
+    var still = wasLocked.filter(function (o) { return !unlocked(o) && prevLevel(o) === run.client.level; });
+    run.result.nextLevel = still.length ? still[0].level : 0;
     state.w.runs++; state.m.runs++;
     if (stars >= 1) state.w.stars++;
     if (stars === 3) state.m.three++;
@@ -8402,7 +8430,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     c.scenes.forEach(function (s) { earned += (state.best[s.id] || 0) * XP_PER_POINT; });
     var cls = "station" + (ok ? "" : " locked") + (rec && rec.stars === 3 ? " full" : "");
     var status;
-    if (!ok) status = "<span>Locked. Earn " + c.minXp + " XP to open.</span>";
+    if (!ok) status = "<span>Locked. " + (lineUnlocked(c.line) ? levelLockText(c) : "This line is locked.") + "</span>";
     else if (!rec) status = "<span>Not visited yet</span>";
     else status = stars(rec.stars) + '<span class="mono">Best ' + rec.pct + "%</span>";
     var btn;
@@ -8493,9 +8521,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       OTHER_LINES.map(function (l) { return '<span class="chip soon" style="--c: var(' + l.c + ')"><span class="dot"></span>' + l.name + " <small>soon</small></span>"; }).join("") +
       "</div></section>";
     if (!lineUnlocked(vl)) {
-      h += "<section id=\"line-route\">" + (vl.tier === "step" && !stepOpen() ? lineHeading(vl) + stepGateHTML() : lineHeading(vl, " Unlocks at " + vl.minXp + " XP.")) + "</section>";
+      h += "<section id=\"line-route\">" + (vl.tier === "step" && !stepOpen() ? lineHeading(vl) + stepGateHTML() : lineHeading(vl, " Get 100% with a client to open the next level.")) + "</section>";
     } else {
-      h += "<section id=\"line-route\">" + lineHeading(vl) + '<ul class="route" style="--line: var(' + vl.color + ')">' +
+      h += "<section id=\"line-route\">" + lineHeading(vl, " Get 100% with a client to open the next level.") + '<ul class="route" style="--line: var(' + vl.color + ')">' +
         vl.clients.map(function (c) { return stationHTML(c, c.id === hereId, xp); }).join("") + "</ul></section>";
     }
     h += '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
@@ -8900,7 +8928,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     h += '<ul class="call-list">' + callScenes().map(function (s) {
       var c = s.client, ok = unlocked(c), best = state.best[s.id];
       return '<li class="card"><div><p class="eyebrow">' + c.biz + " · Level " + c.level + " " + LEVEL_NAMES[c.level] + '</p><p class="s-name">' + s.title + '</p><p class="g-hint">' + s.turns.length + " turns" +
-        (best !== undefined ? " · best " + best + " of 3" : "") + (ok ? "" : " · unlocks at " + c.minXp + " XP") + "</p></div>" +
+        (best !== undefined ? " · best " + best + " of 3" : "") + (ok ? "" : " · locked: get 100% with a Level " + (c.line ? prevLevel(c) : 1) + " client in its line") + "</p></div>" +
         '<button type="button" class="btn small" data-act="mock" data-id="' + s.id + '"' + (ok ? "" : " disabled") + ">" + (best !== undefined ? "Call again" : "Start call") + "</button></li>";
     }).join("") + "</ul>";
     return h;
@@ -8936,6 +8964,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       (run.desk ? resultArtHTML(c, run.points) : "") + '<p class="eyebrow">Client score</p><p class="big-score mono"><span data-count="' + r.pct + '">' + r.pct + "</span>%</p>" + stars(r.stars) +
       "<h2>" + head + "</h2><p>" + msg + "</p>" +
       (r.halfXp ? '<p class="xp-cut">Half XP on this shift because of extra time. ' + (r.slowLeft ? "Your next " + (r.slowLeft > 1 ? r.slowLeft + " shifts also get" : "shift also gets") + " half XP." : "Your next shift is back to full XP.") + "</p>" : "") +
+      (r.opened ? '<p class="lvl-open">Perfect shift! Level ' + r.opened + " " + LEVEL_NAMES[r.opened] + " clients are now open in this line.</p>" :
+        r.nextLevel && !run.ended ? '<p class="lvl-next">Get 100% with any Level ' + c.level + " client in this line to open Level " + r.nextLevel + ".</p>" : "") +
       (r.stars <= 1 ? '<div class="motivate"><span class="eyebrow">Keep going</span><p>' + motivateLine(c.id) + "</p></div>" : "");
     h += '<div class="recap"><p class="recap-tip">Tap any task to read the feedback.</p>';
     run.scenes.forEach(function (s, i) {
@@ -9825,8 +9855,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       { title: "How VA Line works", body:
         '<ul class="st-list plain"><li>Read the client\'s message and the facts under <strong>What you know</strong>.</li>' +
         "<li>Choose the best answer. The best one is not always the longest.</li>" +
-        "<li>Good answers earn XP. XP moves you up the ranks, from Trainee to Senior VA.</li>" +
-        "<li>Clients get harder from <strong>Level 1</strong> (Beginner) to <strong>Level 4</strong> (Expert). The top ranks also need stars from harder clients.</li>" +
+        "<li>Good answers earn <strong>XP</strong>. XP moves you up the ranks, from Trainee to Senior VA.</li>" +
+        "<li>Each client shift ends with up to 3 <strong>stars</strong>: 1 star at 50%, 2 at 65%, 3 at 85%. The top ranks need stars from harder clients.</li>" +
+        "<li>Clients go from <strong>Level 1</strong> (Beginner) to <strong>Level 4</strong> (Expert). Get <strong>100%</strong> with a client to open the next level in that line.</li>" +
         "<li>Every answer comes with a short reason, so you learn even when you get it wrong.</li>" +
         "<li>See an <span class=\"term-demo\">underlined word</span>? Tap it to see what it means.</li>" +
         "<li><strong>Learn</strong> has short lessons. <strong>Career</strong> lists free courses.</li></ul>" },
