@@ -40,6 +40,8 @@ Tap any underlined word to see what it means.
 - **A Field Guide** with 34 short lessons and quick checks.
 - **More ways to play:** Daily Ticket (the same 5 tasks for everyone each day), 3-minute Express, Duo Ride with a friend, Practice Loop and Mock Calls.
 - **Daily, weekly and monthly goals**, plus a streak.
+- **Your progress:** your strongest skills, what to practice next, and stars for each line.
+- **Share your results** after a shift or a rank-up, and tips that guide you through your first shift.
 
 Your progress is saved in your browser, on the device where you play.
 

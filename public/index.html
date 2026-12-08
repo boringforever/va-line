@@ -377,6 +377,23 @@ button.opt:hover { border-color: var(--fg); }
 .w-note { font-size: 0.85rem; color: var(--muted); max-width: 34em; }
 .lvl-open { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--r-best) 16%, transparent); font-weight: 600; }
 .lvl-next { margin: 10px 0; font-size: 0.9rem; color: var(--muted); }
+.coach-tip { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.coach-tip p { margin: 0 0 8px; }
+.coach-tip .row-btns { margin: 0; }
+.ct-ic { font-size: 1.3rem; line-height: 1.2; }
+.pg-link { margin-top: 6px; }
+.pg-sum { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: center; }
+.pg-sum b { display: block; font-size: 1.4rem; }
+.pg-sum span { font-size: 0.85rem; color: var(--muted); }
+@media (min-width: 600px) { .pg-sum { grid-template-columns: repeat(4, 1fr); } }
+.pg-list { list-style: none; margin: 0; padding: 0; }
+.pg-list li { margin: 10px 0; }
+.pg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 600; }
+.pg-row .line-ic { width: 22px; height: 22px; vertical-align: -5px; }
+.rank-card { margin: 12px 0; padding: 14px; border-radius: 12px; background: linear-gradient(135deg, #22d3ee, #2563eb); color: #fff; text-align: center; animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.rank-card .eyebrow, .rank-card p { color: #fff; }
+.rank-card p { margin: 2px 0; }
+.rank-card .rc-name { font-size: 1.4rem; font-weight: 800; }
 .credit { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .credit a { color: var(--accent); font-weight: 600; }
 .w-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
@@ -875,7 +892,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 @keyframes awLoad { from { transform: scaleX(0); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
 @media (max-width: 420px) { .ntf-open { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .w-hero .avatar, .tk-punch, .tk-stamp, .w-float, .w-wave, .w-greet { animation: none !important; }
+  .coach-tip, .rank-card, .w-hero .avatar, .tk-punch, .tk-stamp, .w-float, .w-wave, .w-greet { animation: none !important; }
   .w-ic { transition: none; }
   .recap-item summary::before { transition: none; }
   * { transition: none !important; scroll-behavior: auto !important; }
@@ -7718,7 +7735,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       learn: {},
       opt: { extra: false, theme: "auto" },
       xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0,
-      start: { path: "", done: false },
+      start: { path: "", done: false }, tips: {},
       modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0 }
     };
   }
@@ -7737,6 +7754,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     s.xpCut = Math.max(0, +s.xpCut || 0);
     s.slow = clamp(+s.slow || 0, 0, 2);
     s.stepUp = !!s.stepUp; s.streak3 = Math.max(0, +s.streak3 || 0); s.bestStreak = Math.max(0, +s.bestStreak || 0);
+    if (!s.tips || Array.isArray(s.tips)) s.tips = {};
     var op = s.opt || {};
     s.opt = { extra: !!op.extra, theme: ["auto", "light", "dark"].indexOf(op.theme) > -1 ? op.theme : "auto" };
     var st = s.start || {};
@@ -8092,6 +8110,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (!stepWas && stepOpen()) toast("Step up lines are open! Specialist clients are on the map.");
     else if (!stepWas && state.streak3 >= 3) toast(state.streak3 + " best moves in a row. " + STEP_STREAK + " opens the Step up lines.");
     if (run.fb.rankUp) toast("Rank up! You're now a " + run.fb.rankUp + ".");
+    if (run.fb.rankUp) run.rankUp = run.fb.rankUp;
     newly.forEach(function (n) { toast("Goal complete: " + n); });
     if (run.fb.streak) toast("Streak: " + run.fb.streak + " " + plural(run.fb.streak, "day", "days"));
     justDone = justDone.concat(newly);
@@ -8386,7 +8405,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       '<div><p class="eyebrow">Your rank</p><h2 class="rank">' + rank.name + "</h2>" +
       '<div class="bar" role="img" aria-label="' + pct + ' percent of the way to the next rank"><i style="width:' + pct + '%"></i></div>' +
       '<p class="xp"><span class="mono">' + xp + " XP</span> " +
-      (nx ? '<span class="dim">Next, ' + nx.name + ": " + nextRankGap(xp, ri) + "</span>" : '<span class="dim">top rank reached</span>') + "</p></div>" +
+      (nx ? '<span class="dim">Next, ' + nx.name + ": " + nextRankGap(xp, ri) + "</span>" : '<span class="dim">top rank reached</span>') + "</p>" +
+      '<button type="button" class="btn small ghost pg-link" data-act="progress">See your progress</button></div>' +
       '<div class="streak"><span class="num mono">' + sk + '</span><span class="lbl">' + plural(sk, "day streak", "day streak") + "</span></div></section>";
   }
 
@@ -8813,7 +8833,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       h += '<button type="button" class="btn" data-act="next">Next task</button>';
     } else {
       var done = run.ended || run.idx === run.scenes.length - 1;
-      h += '<button type="button" class="btn" data-act="next">' + (done ? "See results" : run.desk ? "Back to your desk" : "Next task") + "</button>";
+      h += tipHTML("why") + '<button type="button" class="btn" data-act="next">' + (done ? "See results" : run.desk ? "Back to your desk" : "Next task") + "</button>";
     }
     return h + "</div></section>";
   }
@@ -8856,6 +8876,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if ((run.limit && !picked) || sprint) h += '<div class="timer" role="timer" aria-label="' + (sprint ? "Time left in the sprint" : "Time left for this task") + '"><div class="timer-bar"><i></i></div><span class="t-left mono"></span></div>';
     var fresh = !picked && !sprint && !run.seen[run.idx] && !reduceMotion();
     run.seen[run.idx] = true;
+    if (!picked) h += tipHTML("task");
     h += run.desk ? appWindow(sc, sceneArtHTML(sc) + sceneCard(sc, fresh)) : sceneArtHTML(sc) + sceneCard(sc, fresh);
     h += !sc.kind ? choiceHTML(sc) : sc.kind === "order" ? orderHTML(sc) : sc.kind === "call" ? callHTML(sc) : spotHTML(sc);
     if (picked) h += feedbackHTML(sc);
@@ -8948,6 +8969,14 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     }
     return h + "</div>";
   }
+  /* Share text for a client shift, with a rank-up line when the player moved up during it. */
+  function shiftText() {
+    var r = run.result, c = run.client, marks = "";
+    run.scenes.forEach(function (s, i) { marks += run.points[i] === undefined ? "⬜" : MARK[run.points[i]]; });
+    return "VA Line: " + c.biz + ", Level " + c.level + " " + LEVEL_NAMES[c.level] + "\n" + r.pct + "% " + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + " " + marks +
+      (run.rankUp ? "\nRank up: I'm now a " + run.rankUp + "!" : "") + (r.opened ? "\nI opened the Level " + r.opened + " clients." : "") +
+      "\nCan you beat it? " + siteUrl();
+  }
   function resultHTML() {
     var r = run.result, c = run.client, first = firstName(c);
     var heads = { 3: "Client loves you", 2: "Solid work", 1: "Client is unsure", 0: "Client walked away" };
@@ -8966,7 +8995,10 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       (r.halfXp ? '<p class="xp-cut">Half XP on this shift because of extra time. ' + (r.slowLeft ? "Your next " + (r.slowLeft > 1 ? r.slowLeft + " shifts also get" : "shift also gets") + " half XP." : "Your next shift is back to full XP.") + "</p>" : "") +
       (r.opened ? '<p class="lvl-open">Perfect shift! Level ' + r.opened + " " + LEVEL_NAMES[r.opened] + " clients are now open in this line.</p>" :
         r.nextLevel && !run.ended ? '<p class="lvl-next">Get 100% with any Level ' + c.level + " client in this line to open Level " + r.nextLevel + ".</p>" : "") +
+      (run.rankUp ? '<div class="rank-card"><span class="eyebrow">Rank up</span><p class="rc-name">' + run.rankUp + '</p><p>Share it with a friend who is learning too.</p></div>' : "") +
+      tipHTML("result") +
       (r.stars <= 1 ? '<div class="motivate"><span class="eyebrow">Keep going</span><p>' + motivateLine(c.id) + "</p></div>" : "");
+    h += shareBox(shiftText());
     h += '<div class="recap"><p class="recap-tip">Tap any task to read the feedback.</p>';
     run.scenes.forEach(function (s, i) {
       var p = run.points[i];
@@ -9223,6 +9255,21 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       '<span class="ntf-from">' + c.name + "</span>" + '<span class="ntf-msg">' + prev + "</span>" +
       (showChip ? '<span class="ntf-chips">' + prioChip(s.id) + "</span>" : "") + '</span><span class="ntf-open" aria-hidden="true">Open</span></button>';
   }
+  /* Guided first shift (Dec 2026): short tips during the player's first client shifts, one per step. Each shows once.
+     "Got it" hides that tip, "Skip all tips" hides them all. Saved in state.tips. */
+  var TIPS = {
+    desk: "This is your desk. Messages from your client arrive here. Tap a notification to open the task. The colored chip shows how urgent it is: Urgent, Today or This week.",
+    order: "From Level 2, all tasks arrive at once and you choose the order. Open the most urgent one first. Your order counts in the score.",
+    task: "Read the message and the notes under What you know. Then choose what you would do. Tap an underlined word to see what it means.",
+    why: "Read why your answer works or not. The best move is shown too. Then go back to your desk for the next task.",
+    result: "Your score gives stars: 1 star at 50%, 2 at 65%, 3 at 85%. Get 100% to open the next level of clients in this line."
+  };
+  function tipHTML(key) {
+    if (!run || run.mode !== "client" || state.tips.off || state.tips[key]) return "";
+    return '<div class="coach-tip" role="note"><span class="ct-ic" aria-hidden="true">💡</span><div><p>' + TIPS[key] + "</p>" +
+      '<div class="row-btns"><button type="button" class="btn small" data-act="tip-ok" data-k="' + key + '">Got it</button>' +
+      '<button type="button" class="btn small ghost" data-act="tips-off">Skip all tips</button></div></div></div>';
+  }
   function deskHTML() {
     var c = run.client, d = run.desk, first = firstName(c);
     var pend = pendingIds().sort(function (a, b) { return d.at[b] - d.at[a]; }); // newest on top, like a real notification list
@@ -9241,6 +9288,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       var nb = d.nudge.split(":"), done = find(run.scenes, nb[0]), skipped = find(run.scenes, nb[1]);
       if (done && skipped) h += '<div class="coach"><span class="eyebrow">Priority check</span><p>You did “' + done.title + "” (" + PRIO[metaOf(done.id).u].name + ") first, while “" + skipped.title + "” (" + PRIO[metaOf(skipped.id).u].name + ") was waiting. " + PRIO[metaOf(skipped.id).u].why + "</p></div>";
     }
+    h += tipHTML("desk") || (c.level >= 2 ? tipHTML("order") : "");
     h += '<section class="card desk-card"><div class="desk-head"><span class="bell' + (Object.keys(d.fresh).length ? " ring" : "") + '" aria-hidden="true"></span><div><p class="eyebrow">' + todayText(run.client) + " · " + clockText(d.clock) + "</p>" +
       "<h2>" + (pend.length ? pend.length + (pend.length === 1 ? " task waiting" : " tasks waiting") : "All caught up") + "</h2></div></div>";
     if (pend.length > 1 && d.prio) h += '<p class="desk-tip">Pick what to do first. Your order counts toward the score.</p>';
@@ -9761,7 +9809,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (["brief", "desk", "scene", "result", "dailyDone", "sprintDone", "duo", "duoDone"].indexOf(view) > -1 && !run) view = "home";
     var views = {
       welcome: welcomeHTML, home: homeHTML, brief: briefHTML, guide: guideHTML, scene: sceneHTML, result: resultHTML,
-      start: startHTML, career: careerHTML, topics: topicsHTML, dailyDone: dailyDoneHTML, sprintDone: sprintDoneHTML,
+      start: startHTML, career: careerHTML, progress: progressHTML, topics: topicsHTML, dailyDone: dailyDoneHTML, sprintDone: sprintDoneHTML,
       duoSetup: duoSetupHTML, duo: duoHTML, duoDone: duoDoneHTML, calls: callsHTML, desk: deskHTML
     };
     root.innerHTML = topbarHTML() + (views[view] || homeHTML)();
@@ -9934,6 +9982,57 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     return '<ol class="step-list">' + items.map(function (it) {
       return "<li><div><strong>" + it[0] + "</strong> " + it[1] + "</div></li>";
     }).join("") + "</ol>";
+  }
+  /* Progress page (Dec 2026): skills are the daily-goal topics (DAILY_POOLS). A skill's score is the average best score of
+     the tasks tried with that topic, from 1 tried task. "Practice this next" is the weakest one. */
+  function skillStats() {
+    var out = [], seen = {};
+    LINES.forEach(function (ln) {
+      (DAILY_POOLS[ln.id] || []).forEach(function (g) {
+        if (seen[g.id]) return;
+        seen[g.id] = 1;
+        var n = 0, sum = 0;
+        ALL_SCENES.forEach(function (s) { if (s.tags.indexOf(g.id) > -1 && state.best[s.id] !== undefined) { n++; sum += +state.best[s.id] || 0; } });
+        if (n >= 1) out.push({ g: g, line: ln, n: n, pct: Math.round((sum / (3 * n)) * 100) });
+      });
+    });
+    return out;
+  }
+  function skillRow(s) {
+    return '<li><div class="pg-row"><span>' + s.g.label + '</span><span class="mono">' + s.pct + '%</span></div><div class="bar" role="img" aria-label="' + s.pct + ' percent"><i style="width:' + s.pct + '%"></i></div>' +
+      '<span class="dim">' + s.line.name.replace(/ Line$/, "") + " · " + s.n + plural(s.n, " task", " tasks") + "</span></li>";
+  }
+  function progressHTML() {
+    var keys = Object.keys(state.best), top = 0, starsGot = 0;
+    keys.forEach(function (k) { if (+state.best[k] === 3) top++; });
+    Object.keys(state.runs).forEach(function (id) { starsGot += state.runs[id].stars || 0; });
+    var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button></div>';
+    h += '<header class="masthead"><h1><span class="bullet"></span>Your progress</h1><p>What you do well, and what to practice next. It uses your best answer in each task.</p></header>';
+    h += '<section class="card pg-sum">' +
+      [[keys.length, "tasks tried"], [top, "best answers"], [starsGot, "stars"], [learnedCount() + "/" + LESSONS.length, "lessons"]].map(function (x) {
+        return '<div><b class="mono">' + x[0] + "</b><span>" + x[1] + "</span></div>";
+      }).join("") + "</section>";
+    var sk = skillStats().sort(function (a, b) { return b.pct - a.pct || b.n - a.n; });
+    if (!sk.length) {
+      h += '<section class="card"><p>Play a few more tasks first. Your skills show here after your first tasks.</p><div class="row-btns"><button type="button" class="btn small" data-act="home">Go to the map</button></div></section>';
+    } else {
+      var weak = sk.slice().sort(function (a, b) { return a.pct - b.pct || b.n - a.n; });
+      var next = weak.filter(function (s) { return quickCandidates(s.g.id).length; })[0];
+      if (next) h += '<section class="card pg-next"><p class="eyebrow">Practice this next</p><h2>' + next.g.label + '</h2><p class="dim">' + next.line.name.replace(/ Line$/, "") + " · " + next.pct + "% so far</p>" +
+        '<div class="row-btns"><button type="button" class="btn" data-act="quick" data-tag="' + next.g.id + '">Practice now</button></div></section>';
+      var strong = sk.slice(0, 3);
+      var low = weak.filter(function (s) { return strong.indexOf(s) < 0; }).slice(0, 3);
+      h += '<section class="card"><p class="eyebrow">Your strongest skills</p><ul class="pg-list">' + strong.map(skillRow).join("") + "</ul></section>";
+      if (low.length) h += '<section class="card"><p class="eyebrow">Needs more practice</p><ul class="pg-list">' + low.map(skillRow).join("") + "</ul></section>";
+    }
+    h += '<section class="card"><p class="eyebrow">Your lines</p><ul class="pg-list">' + LINES.filter(function (l) { return l.clients && l.clients.length; }).map(function (l) {
+      var seen = 0, st = 0;
+      l.clients.forEach(function (c) { var rec = state.runs[c.id]; if (rec) { seen++; st += rec.stars || 0; } });
+      var pct = Math.round((st / (l.clients.length * 3)) * 100);
+      return '<li style="--c: var(' + l.color + ')"><div class="pg-row"><span>' + lineIcon(l.id, "line-ic") + l.name.replace(/ Line$/, "") + '</span><span class="mono">' + st + "/" + l.clients.length * 3 + " ★</span></div>" +
+        '<div class="bar" role="img" aria-label="' + pct + ' percent of stars"><i style="width:' + pct + '%; background: var(' + l.color + ')"></i></div><span class="dim">' + seen + " of " + l.clients.length + " clients visited</span></li>";
+    }).join("") + "</ul></section>";
+    return h;
   }
   function careerHTML() {
     var back = { welcome: "Back", start: "Back to Start here", guide: "Back to Field Guide" }[careerFrom] || "Back to map";
@@ -10277,6 +10376,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     else if (act === "tour-task") startTour();
     else if (act === "tour-finish") finishTour();
     else if (act === "career") openCareer();
+    else if (act === "progress") { view = "progress"; run = null; render(true); }
+    else if (act === "tip-ok" || act === "tips-off") {
+      if (act === "tips-off") state.tips.off = 1; else state.tips[el.getAttribute("data-k")] = 1;
+      touch(); saveAll();
+      [].forEach.call(root.querySelectorAll(act === "tips-off" ? ".coach-tip" : "[data-k='" + el.getAttribute("data-k") + "']"), function (b) { var ct = b.closest(".coach-tip") || b; ct.remove(); });
+    }
     else if (act === "career-back") { view = ["welcome", "start", "guide", "scene"].indexOf(careerFrom) > -1 && (careerFrom !== "scene" || run) ? careerFrom : "home"; render(true); }
     else if (act === "daily") startDaily();
     else if (act === "sprint") startSprint();
