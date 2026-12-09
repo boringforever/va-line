@@ -394,6 +394,20 @@ button.opt:hover { border-color: var(--fg); }
 .rank-card .eyebrow, .rank-card p { color: #fff; }
 .rank-card p { margin: 2px 0; }
 .rank-card .rc-name { font-size: 1.4rem; font-weight: 800; }
+.bld { margin: 12px 0; }
+.bld-opts { display: flex; flex-direction: column; gap: 6px; }
+.bld-o { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--edge); background: var(--panel); color: var(--fg); font: inherit; margin: 0; }
+button.bld-o { cursor: pointer; }
+.bld-o.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.bld-o.ok { border-color: var(--r-best); }
+.bld-o.off { border-color: var(--r-poor); }
+.bld-o .you { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.bld-preview { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); }
+.bld-preview p:last-child { margin: 4px 0 0; }
+.rv-card { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border-left: 4px solid var(--accent); text-align: left; }
+.rv-text { font-weight: 600; margin: 4px 0 8px; }
+.rv-list { list-style: none; margin: 0; padding: 0; }
+.rv { display: flex; gap: 12px; align-items: flex-start; }
 .credit { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .credit a { color: var(--accent); font-weight: 600; }
 .w-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
@@ -7735,8 +7749,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       learn: {},
       opt: { extra: false, theme: "auto" },
       xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0,
-      start: { path: "", done: false }, tips: {},
-      modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0 }
+      start: { path: "", done: false }, tips: {}, reviews: {},
+      modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0, bossK: "", bossBest: 0, bossWins: 0, inboxBest: 0, hired: {} }
     };
   }
   function normalize(o) {
@@ -7755,6 +7769,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     s.slow = clamp(+s.slow || 0, 0, 2);
     s.stepUp = !!s.stepUp; s.streak3 = Math.max(0, +s.streak3 || 0); s.bestStreak = Math.max(0, +s.bestStreak || 0);
     if (!s.tips || Array.isArray(s.tips)) s.tips = {};
+    if (!s.reviews || Array.isArray(s.reviews)) s.reviews = {};
     var op = s.opt || {};
     s.opt = { extra: !!op.extra, theme: ["auto", "light", "dark"].indexOf(op.theme) > -1 ? op.theme : "auto" };
     var st = s.start || {};
@@ -7763,7 +7778,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     s.modes = {
       daily: { k: typeof dy.k === "string" ? dy.k : "", score: typeof dy.score === "number" ? dy.score : -1, marks: typeof dy.marks === "string" ? dy.marks : "" },
       sprintBest: +md.sprintBest || 0,
-      duoGames: +md.duoGames || 0
+      duoGames: +md.duoGames || 0,
+      bossK: typeof md.bossK === "string" ? md.bossK : "", bossBest: +md.bossBest || 0, bossWins: +md.bossWins || 0,
+      inboxBest: +md.inboxBest || 0, hired: md.hired && typeof md.hired === "object" && !Array.isArray(md.hired) ? md.hired : {}
     };
     return s;
   }
@@ -7968,6 +7985,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         if (!ix.every(function (v, i) { return v === i; })) break;
       }
       run.order = ix;
+    } else if (sc.kind === "fix") {
+      var n = sc.steps.length, a = Math.floor(Math.random() * n), b = (a + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      run.fixPair = [Math.min(a, b), Math.max(a, b)];
+      run.order = sc.steps.map(function (s, i) { return i === a ? b : i === b ? a : i; });
+    } else if (sc.kind === "build") {
+      run.bsel = {};
+      run.border = sc.slots.map(function () { return shuffle([0, 1, 2]); });
     } else {
       run.order = shuffle([0, 1, 2, 3]);
     }
@@ -8047,6 +8071,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     } else if (sc.kind === "spot") {
       if (!Object.keys(run.spots).length) return;
       pts = spotPts(sc, run.spots);
+    } else if (sc.kind === "fix") {
+      if (run.sel.length !== 2) return;
+      pts = fixPts();
+    } else if (sc.kind === "build") {
+      if (Object.keys(run.bsel).length !== sc.slots.length) return;
+      pts = buildPts(sc);
     } else return;
     run.picked = -1;
     award(pts);
@@ -8132,6 +8162,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (pct > rec.pct) rec.pct = pct;
     if (stars > rec.stars) rec.stars = stars;
     state.runs[run.client.id] = rec;
+    run.result.review = reviewText(run.client, stars);
+    var oldRv = state.reviews[run.client.id];
+    if (!oldRv || stars >= oldRv.stars) state.reviews[run.client.id] = { stars: stars, text: run.result.review };
     var opened = wasLocked.filter(unlocked);
     run.result.opened = opened.length ? opened[0].level : 0;
     /* the next level in this line that this client can still open */
@@ -8149,8 +8182,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (!run || run.picked === null) return;
     if (!run.ended && run.idx < run.scenes.length - 1) {
       run.idx++;
+      if (NEW_MODES[run.mode]) modeBetween();
       if (run.desk) { deskAdvance(); view = "desk"; render(true); refocus(".ntf"); return; }
       prepScene();
+      render(true);
+    } else if (NEW_MODES[run.mode]) {
+      finishMode();
+      view = "modeDone";
       render(true);
     } else if (run.mode === "sprint") {
       endSprint();
@@ -8876,9 +8914,11 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if ((run.limit && !picked) || sprint) h += '<div class="timer" role="timer" aria-label="' + (sprint ? "Time left in the sprint" : "Time left for this task") + '"><div class="timer-bar"><i></i></div><span class="t-left mono"></span></div>';
     var fresh = !picked && !sprint && !run.seen[run.idx] && !reduceMotion();
     run.seen[run.idx] = true;
+    if (run.mode === "boss" && run.surprise && run.idx === 3 && !picked) h += '<div class="spot-ban" role="status"><span class="ring" aria-hidden="true"></span><span><b>Surprise:</b> the client moved a deadline. You now have 60 seconds per task.</span></div>';
     if (!picked) h += tipHTML("task");
     h += run.desk ? appWindow(sc, sceneArtHTML(sc) + sceneCard(sc, fresh)) : sceneArtHTML(sc) + sceneCard(sc, fresh);
-    h += !sc.kind ? choiceHTML(sc) : sc.kind === "order" ? orderHTML(sc) : sc.kind === "call" ? callHTML(sc) : spotHTML(sc);
+    var KIND_HTML = { order: orderHTML, call: callHTML, spot: spotHTML, fix: fixHTML, build: buildHTML, sort: sortHTML };
+    h += sc.kind ? KIND_HTML[sc.kind](sc) : choiceHTML(sc);
     if (picked) h += feedbackHTML(sc);
     return h;
   }
@@ -8996,6 +9036,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       (r.opened ? '<p class="lvl-open">Perfect shift! Level ' + r.opened + " " + LEVEL_NAMES[r.opened] + " clients are now open in this line.</p>" :
         r.nextLevel && !run.ended ? '<p class="lvl-next">Get 100% with any Level ' + c.level + " client in this line to open Level " + r.nextLevel + ".</p>" : "") +
       (run.rankUp ? '<div class="rank-card"><span class="eyebrow">Rank up</span><p class="rc-name">' + run.rankUp + '</p><p>Share it with a friend who is learning too.</p></div>' : "") +
+      '<div class="rv-card"><p class="eyebrow">' + first + ' left a review</p><p class="rv-text">“' + r.review + '”</p>' +
+        (r.stars >= 2 ? '<button type="button" class="btn small ghost" data-act="portfolio">See your portfolio</button>' : '<p class="dim">2 or 3 stars put a review in your portfolio.</p>') + "</div>" +
       tipHTML("result") +
       (r.stars <= 1 ? '<div class="motivate"><span class="eyebrow">Keep going</span><p>' + motivateLine(c.id) + "</p></div>" : "");
     h += shareBox(shiftText());
@@ -9590,6 +9632,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   var LINE_ART = { support: "chat", medical: "calendar", exec: "inbox", ecom: "shop", admin: "invoice", appt: "phone", rcm: "claim", ops: "dashboard", lead: "network", smm: "feed", dent: "smile" };
   function artKind(sc) {
     if (sc.kind === "call") return "phone";
+    if (sc.kind === "fix") return "checklist";
+    if (sc.kind === "build") return "chat";
+    if (sc.kind === "sort") return "inbox";
     if (sc.kind === "order") return "checklist";
     if (sc.kind === "spot") return "review";
     return LINE_ART[sceneLine(sc)] || "invoice";
@@ -9806,10 +9851,10 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function render(toTop, afterPick) {
     stopTimer();
     glossSeen = {};
-    if (["brief", "desk", "scene", "result", "dailyDone", "sprintDone", "duo", "duoDone"].indexOf(view) > -1 && !run) view = "home";
+    if (["brief", "desk", "scene", "result", "dailyDone", "sprintDone", "duo", "duoDone", "modeDone"].indexOf(view) > -1 && !run) view = "home";
     var views = {
       welcome: welcomeHTML, home: homeHTML, brief: briefHTML, guide: guideHTML, scene: sceneHTML, result: resultHTML,
-      start: startHTML, career: careerHTML, progress: progressHTML, topics: topicsHTML, dailyDone: dailyDoneHTML, sprintDone: sprintDoneHTML,
+      start: startHTML, career: careerHTML, progress: progressHTML, modeDone: modeDoneHTML, portfolio: portfolioHTML, interviews: interviewsHTML, topics: topicsHTML, dailyDone: dailyDoneHTML, sprintDone: sprintDoneHTML,
       duoSetup: duoSetupHTML, duo: duoHTML, duoDone: duoDoneHTML, calls: callsHTML, desk: deskHTML
     };
     root.innerHTML = topbarHTML() + (views[view] || homeHTML)();
@@ -9833,7 +9878,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   var DUO_RULES = { name: "Duo", timer: 0, hint: "", strikes: 0, rules: [] };
   var SPRINT_SECS = 180, DUO_TASKS = 6, DAILY_TASKS = 5;
   var MARK = { 3: "🟩", 2: "🟨", 1: "🟧", 0: "🟥" };
-  var MODE_LABEL = { daily: "Daily Ticket", sprint: "Express", tour: "Practice task", mock: "Mock call" };
+  var MODE_LABEL = { daily: "Daily Ticket", sprint: "Express", tour: "Practice task", mock: "Mock call", boss: "Boss Day", inbox: "Inbox Zero", fix: "Fix the SOP", build: "Write it yourself", interview: "Job interview", story: "Week story" };
 
   /* Short lines in the game's own voice, shown after a weak or risky move. */
   var MOTIVATE = [
@@ -10007,7 +10052,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     keys.forEach(function (k) { if (+state.best[k] === 3) top++; });
     Object.keys(state.runs).forEach(function (id) { starsGot += state.runs[id].stars || 0; });
     var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button></div>';
-    h += '<header class="masthead"><h1><span class="bullet"></span>Your progress</h1><p>What you do well, and what to practice next. It uses your best answer in each task.</p></header>';
+    h += '<header class="masthead"><h1><span class="bullet"></span>Your progress</h1><p>What you do well, and what to practice next. It uses your best answer in each task.</p></header>' +
+      '<div class="row-btns"><button type="button" class="btn small ghost" data-act="portfolio">See your portfolio</button></div>';
     h += '<section class="card pg-sum">' +
       [[keys.length, "tasks tried"], [top, "best answers"], [starsGot, "stars"], [learnedCount() + "/" + LESSONS.length, "lessons"]].map(function (x) {
         return '<div><b class="mono">' + x[0] + "</b><span>" + x[1] + "</span></div>";
@@ -10033,6 +10079,456 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         '<div class="bar" role="img" aria-label="' + pct + ' percent of stars"><i style="width:' + pct + '%; background: var(' + l.color + ')"></i></div><span class="dim">' + seen + " of " + l.clients.length + " clients visited</span></li>";
     }).join("") + "</ul></section>";
     return h;
+  }
+  /* ===== More ways to play (Dec 2026): Boss Day, Inbox Zero, Fix the SOP, Write it yourself, Job interview, Week story,
+     plus client reviews and a portfolio. All businesses and people here are made up for practice. ===== */
+  var PRACTICE_WHO = { id: "practice", name: "Practice", biz: "", level: 0, color: "--starter", initials: "VA" };
+  function modeScene(o) { o.tags = o.tags || []; o.client = o.client || PRACTICE_WHO; return o; }
+
+  /* Inbox Zero: sort each message into one of four buckets. Ratings in r follow BUCKETS. */
+  var BUCKETS = ["Reply yourself", "Ask the client", "Escalate now", "Archive"];
+  var INBOX_WHO = { name: "Maya Chen", biz: "Chen Design Studio, your client", color: "--l-exec", initials: "MC" };
+  var INBOX_RULES = [
+    "Answer simple questions yourself when the answer is in your notes.",
+    "Money decisions, contracts and new promises go to Maya.",
+    "Escalate right away: safety, legal threats, data sent to the wrong person, payment errors, scams.",
+    "Archive spam and newsletters you don't need."
+  ];
+  var INBOX = [
+    { from: "A customer", t: "What time do you open on Saturday?", r: [3, 2, 0, 1], why: "The hours are in your notes. A quick answer saves Maya time." },
+    { from: "Font Weekly", t: "Top 10 fonts for 2027. Read now!", r: [0, 2, 1, 3], why: "A newsletter with nothing to act on. Archive it." },
+    { from: "Maya's lawyer", t: "Please send me the signed contract for Hollis Bakery.", r: [1, 3, 2, 0], why: "Contracts go to Maya. Ask her before you send any contract out." },
+    { from: "A customer", t: "Your site charged my card twice!", r: [1, 2, 3, 0], why: "A payment error hurts the customer now. Escalate so it gets fixed fast." },
+    { from: "A customer", t: "Can I get 30% off if I book two projects?", r: [1, 3, 2, 0], why: "A discount is a money decision. Ask Maya and tell the customer you'll reply soon." },
+    { from: "Unknown sender", t: "Your account is locked. Click here to confirm your password.", r: [0, 2, 3, 1], why: "This looks like a scam. Don't click. Tell Maya right away so nobody else falls for it." },
+    { from: "Print shop", t: "Your printer order ships Monday.", r: [3, 1, 0, 2], why: "A short thank-you and a note in the project file is enough." },
+    { from: "A customer", t: "Where can I find my invoice?", r: [3, 2, 0, 1], why: "You know where invoices are. Answer and send the link." },
+    { from: "A former client", t: "I'm posting your mistake online and calling my lawyer.", r: [1, 2, 3, 0], why: "A legal threat is Maya's to handle, and fast. Don't reply on your own." },
+    { from: "A new lead", t: "Can we meet Thursday at 3pm? Your booking page says you're free.", r: [3, 2, 0, 1], why: "Your notes let you book intro calls when Maya is free. Book it and confirm." },
+    { from: "Prize Center", t: "Congratulations! You won a $500 gift card.", r: [0, 1, 2, 3], why: "Spam. Archive it, and don't click any links." },
+    { from: "A teammate", t: "I sent the client files to the wrong customer by mistake.", r: [0, 2, 3, 1], why: "Private files went to the wrong person. Escalate now so Maya can act fast." },
+    { from: "A customer", t: "Can you add rush delivery for $50 extra?", r: [1, 3, 2, 0], why: "Rush prices aren't in your notes. Ask Maya before you promise anything." },
+    { from: "A customer", t: "Thank you, the logo looks great!", r: [3, 1, 0, 2], why: "A kind note deserves a short thank-you. Share it with Maya too." },
+    { from: "A supplier", t: "Our prices go up 15% next month.", r: [2, 3, 1, 0], why: "It changes costs, but not today. Ask Maya how she wants to plan for it." },
+    { from: "A visitor", t: "Someone slipped on ice at your studio door and is hurt.", r: [1, 2, 3, 0], why: "Safety first. Escalate at once so Maya can help and get care." },
+    { from: "Web host", t: "Your website plan renews tomorrow for $240.", r: [0, 3, 2, 1], why: "A payment decision with a deadline. Ask Maya today." },
+    { from: "A customer", t: "Do you design wedding invitations?", r: [3, 2, 0, 1], why: "Invitations are on Maya's service list. Answer yes and share the next step." },
+    { from: "Tool promo", t: "Try our new app free for 30 days!", r: [1, 2, 0, 3], why: "An ad for a tool Maya doesn't use. Archive it." },
+    { from: "A customer", t: "Please delete all my personal data from your list.", r: [1, 3, 2, 0], why: "A privacy request needs Maya's process. Ask her, and don't ignore it." }
+  ];
+  function inboxScenes() {
+    return shuffle(INBOX.slice()).slice(0, 10).map(function (m, i) {
+      return modeScene({ id: "inbox-" + INBOX.indexOf(m), kind: "sort", type: "Sort the inbox", title: "Message " + (i + 1) + ": " + m.t,
+        msg: "<b>" + m.from + ":</b> " + m.t, who: INBOX_WHO, r: m.r, why: m.why, tip: "Read who it's from first. Then ask: is it simple, a decision, a risk, or nothing?" });
+    });
+  }
+
+  /* Write it yourself: build a message from four parts. The first option in each slot is the right one (shown shuffled). */
+  var BUILD = [
+    { id: "bld-1", title: "Where is my order?", who: { name: "Priya Shah", biz: "Customer, Hazel Hive Candles", color: "--l-ecom", initials: "PS" },
+      msg: "Hi, where is my order? It was supposed to come yesterday.",
+      notes: ["Order #4821 shipped Tuesday", "The carrier now says Friday", "You can't offer free items without the owner's OK"],
+      slots: [
+        { label: "Greeting", opts: ["Hi Priya, thanks for checking in.", "Dear Customer,", "Hey!! We are so so sorry about this!!!"] },
+        { label: "The facts", opts: ["Your order #4821 shipped Tuesday, and the carrier now shows Friday.", "Your order is probably still on its way somewhere, I hope, maybe.", "The carrier messed up again, as usual, so it is not our fault at all."] },
+        { label: "Next step", opts: ["I'll watch the tracking and write to you if it changes.", "Please contact the carrier yourself about it, since they have the parcel.", "I've sent you a free second order to make up for it."] },
+        { label: "When", opts: ["You'll hear from me by Friday at the latest.", "I'll get back to you soon.", "Let me know if you ever need anything else at all from us."] }
+      ],
+      why: "A good reply is friendly, gives the real facts, says what you'll do, and gives a time. A free order needs the owner's OK.",
+      tip: "Use the order number and a real day. \"Soon\" makes people write again." },
+    { id: "bld-2", title: "Move the vendor call", who: { name: "Marcus Hale", biz: "Hale Studio, your client", color: "--l-exec", initials: "MH" },
+      msg: "Can you move my Thursday 2pm call with Ana? Something came up.",
+      notes: ["Ana is a vendor", "Marcus is free Friday at 10am or 3pm", "You write to Ana for Marcus"],
+      slots: [
+        { label: "Greeting", opts: ["Hi Ana,", "To whom it may concern,", "Yo Ana!"] },
+        { label: "The facts", opts: ["Marcus needs to move Thursday's 2pm call because of a conflict.", "Marcus can't make it anymore, so sorry about that, things happen.", "Marcus forgot about another meeting, so he's out."] },
+        { label: "Next step", opts: ["Would Friday at 10am or 3pm work for you instead?", "Please send us all your free times for the whole of next month.", "I've moved it to Friday at 10am for you."] },
+        { label: "When", opts: ["If neither works, reply by Wednesday and I'll find another time.", "No rush at all, whenever.", "Please answer within the hour, since his week is very full."] }
+      ],
+      why: "Say what changed without blaming anyone, offer two real times, and give a date to reply. Don't move a meeting without asking the other person.",
+      tip: "Two choices are easier to answer than \"when are you free?\"" },
+    { id: "bld-3", title: "End-of-day update", who: { name: "Dana Reyes", biz: "Reyes Realty, your client", color: "--l-content", initials: "DR" },
+      msg: "Send me today's update before you log off, please.",
+      notes: ["Done: 12 emails answered, 3 showings booked", "Open: the Lee contract needs the buyer's signature", "Tomorrow: send listing photos by noon"],
+      slots: [
+        { label: "Greeting", opts: ["Hi Dana, here's today's update.", "Good evening, valued client,", "Hello, I worked very hard today."] },
+        { label: "Done", opts: ["Done: 12 emails answered and 3 showings booked.", "Done: lots and lots of emails, and also some showings.", "Done: everything you asked, as always."] },
+        { label: "Open", opts: ["Open: the Lee contract still needs the buyer's signature. I'll remind them at 9am.", "Open: there is one contract still open, but I'm not sure which one it is.", "Open: I signed the Lee contract for the buyer to save time."] },
+        { label: "Next", opts: ["Tomorrow I'll send the listing photos by noon.", "Tomorrow I'll just see what comes in and go from there.", "Tomorrow I might be offline, we'll see."] }
+      ],
+      why: "Done, open, next, with real numbers. Never sign for someone else, even to save time.",
+      tip: "Your client should be able to read the update in 20 seconds." },
+    { id: "bld-4", title: "A patient wants a new time", who: { name: "Tom Becker", biz: "Patient, Linden Clinic", color: "--l-medical", initials: "TB" },
+      msg: "I can't make my Monday appointment. Can I change it?",
+      notes: ["Tom's visit: Monday 9am with Dr. Shah", "Open times: Tuesday 11am, Wednesday 4pm", "No fee when the patient gives 24 hours' notice"],
+      slots: [
+        { label: "Greeting", opts: ["Hi Tom, thanks for letting us know.", "Dear Mr. Patient of the clinic,", "Hi Tom, not again!"] },
+        { label: "The facts", opts: ["I can move your Monday 9am visit with Dr. Shah.", "I can move it, but you'll pay a fee for changing.", "Dr. Shah is very busy, so this is hard."] },
+        { label: "Next step", opts: ["We have Tuesday at 11am or Wednesday at 4pm. Which suits you?", "Please call the clinic tomorrow and ask someone else there to help you.", "I've booked you Tuesday at 11am."] },
+        { label: "When", opts: ["Reply by Sunday and I'll confirm the new time right away.", "Reply whenever you can.", "Reply in the next 10 minutes or both of these times will be gone."] }
+      ],
+      why: "He gave enough notice, so there's no fee. Offer the open times and let him choose.",
+      tip: "Check the rule in your notes before you mention a fee." },
+    { id: "bld-5", title: "\"Make it better\"", who: { name: "Lena Park", biz: "Park & Pine Coaching, your client", color: "--l-smm", initials: "LP" },
+      msg: "Can you make the newsletter better?",
+      notes: ["\"Better\" could mean design, length or more people opening it", "You haven't changed anything yet"],
+      slots: [
+        { label: "Greeting", opts: ["Hi Lena, happy to work on the newsletter.", "Hi Lena, I have many concerns about this newsletter.", "Dear Ms. Park, as per your request,"] },
+        { label: "The facts", opts: ["To get it right, I want to check what \"better\" means for you.", "I already rewrote all of it in a brand new style that I like better.", "I'm not sure what you want, so I'll wait."] },
+        { label: "Question", opts: ["Is it the design, the length, or more people opening it?", "Can you write down every single change you want, one by one?", "Should I just copy what other coaches send?"] },
+        { label: "When", opts: ["Once you reply, I'll send a draft within 2 days.", "I'll start on it when I have a bit more free time.", "I'll need at least a month for this."] }
+      ],
+      why: "An unclear request needs one clear question with choices, then a time for the draft.",
+      tip: "Give choices in your question. They are faster to answer." },
+    { id: "bld-6", title: "An angry customer", who: { name: "Omar Said", biz: "Said Outdoor Gear, your client", color: "--l-support", initials: "OS" },
+      msg: "Anything I need to know today?",
+      notes: ["Customer Rick says his $240 tent arrived broken and sent photos", "Refunds over $100 need Omar's OK", "Rick says he'll post a bad review"],
+      slots: [
+        { label: "Opening", opts: ["Hi Omar, one customer case needs your OK.", "Omar, URGENT!!! Big problem!!!", "Hi Omar, hope your week is going great so far."] },
+        { label: "The facts", opts: ["Rick's $240 tent arrived broken, and he sent photos.", "A guy is angry about some tent.", "I think Rick is lying about the tent, because the photos look strange."] },
+        { label: "Question", opts: ["Refunds over $100 need you. Should I refund him or send a new tent?", "I refunded him already, so he won't post a bad review about us online.", "I told him we can't help with this."] },
+        { label: "When", opts: ["He's waiting, so a reply by 3pm today would help.", "Reply whenever you like, it's not that important really.", "Reply now or we'll get a 1-star review."] }
+      ],
+      why: "Calm, the facts, the rule, a clear choice and a time. A review threat doesn't change who decides refunds.",
+      tip: "Lead with what you need from the client, then the details." }
+  ];
+  function buildScenes() {
+    return shuffle(BUILD.slice()).slice(0, 4).map(function (b) {
+      return modeScene({ id: b.id, kind: "build", type: "Write it yourself", title: b.title, who: b.who, msg: b.msg, notes: b.notes, slots: b.slots, why: b.why, tip: b.tip });
+    });
+  }
+
+  /* Fix the SOP: an existing order task, shown with two steps swapped. */
+  function fixScenes() {
+    var pool = ALL_SCENES.filter(function (s) { return s.kind === "order" && s.steps.length >= 4 && unlocked(s.client); });
+    return shuffle(pool).slice(0, 5).map(function (o) {
+      return modeScene({ id: "fix-" + o.id, kind: "fix", type: "Fix the SOP", title: o.title, who: o.who, client: o.client, tags: [],
+        msg: "A teammate wrote this checklist, but two steps are in the wrong place. Tap the two steps that should swap.", steps: o.steps, why: o.why, tip: o.tip });
+    });
+  }
+
+  /* Job interview: mock calls where a client interviews you. You're Jamie. Rates are made up for practice. */
+  var INTERVIEWS = [
+    modeScene({ id: "job-1", kind: "call", type: "Mock call", title: "Interview: Hale Yoga Studio",
+      who: { name: "Sunny Hale", biz: "Hale Yoga Studio, hiring a part-time VA", color: "--l-smm", initials: "SH" },
+      msg: "Sunny runs a small yoga studio and wants a VA for email, bookings and member questions. It's a video call. You're Jamie.",
+      notes: ["You have 3 years of customer service work", "This would be your first VA job", "Be honest about what you've done"],
+      tip: "Short, true answers beat big promises. Ask how they like to work.",
+      turns: [
+        { them: "Thanks for joining. Tell me a bit about yourself.", options: [
+          { t: "I'm Jamie. I did customer service for three years, and I'm good with email and calendars. I'd like to help a small studio run smoothly.", r: 3, reply: "Nice. That's the kind of help we need.", why: "Short, true and about her needs." },
+          { t: "I'm Jamie, and I'm a hard worker who learns fast. I'm happy to do anything you need.", r: 2, reply: "Okay. Good to know.", why: "Friendly, but it says nothing she can check." },
+          { t: "Well, I grew up in a small town, studied a few different subjects, worked in a bakery and a shop, and now I'm trying something new online.", r: 1, reply: "Okay... let's keep it to work.", why: "Too long, and most of it doesn't help her decide." },
+          { t: "I have ten years as an executive assistant at big companies.", r: 0, reply: "Really? Your form says this is your first VA job.", why: "Made-up experience is found out fast, and trust is gone." }
+        ] },
+        { them: "What would you do in your first week with us?", options: [
+          { t: "Learn your tools and rules first, then take a few small tasks and check them with you.", r: 3, reply: "That sounds sensible.", why: "Learn first, then small tasks. Low risk and easy to trust." },
+          { t: "Clean up your whole inbox and calendar on day one, so you can see results fast.", r: 2, reply: "Hm, I'd want to show you how we do things first.", why: "Good energy, but big changes before you know her system can break things." },
+          { t: "Wait for you to tell me each task, one by one, so I don't make mistakes.", r: 1, reply: "I'd hope for a bit more than that.", why: "Careful, but she hired help so she can do less." },
+          { t: "Move your booking system to the one I used before, since it's better, and then train your staff on it.", r: 0, reply: "We just set ours up. I'd rather not.", why: "Changing her tools in week one isn't your call." }
+        ] },
+        { them: "A member emails asking for a refund on a class pack. What do you do?", options: [
+          { t: "Check your refund rule. If it isn't clear, I'd ask you before I reply.", r: 3, reply: "Good. Our rule is in the shared folder.", why: "Follow the written rule, and ask when it's unclear." },
+          { t: "Tell the member I'm looking into it, then work it out later.", r: 2, reply: "Okay, but then what?", why: "A good first reply, but no plan for the answer." },
+          { t: "Refund it right away, because happy members matter most to a studio like yours.", r: 1, reply: "Hm. Refunds are my decision.", why: "Kind, but you'd spend her money without asking." },
+          { t: "Ignore it. Refund requests usually go away if you wait a few days.", r: 0, reply: "That would upset people.", why: "Ignoring a member hurts trust and can bring a bad review." }
+        ] },
+        { them: "Last question. How do you like to send updates?", options: [
+          { t: "A short note at the end of each day: done, open and next. Or whatever suits you.", r: 3, reply: "Daily notes would be great. Thanks, Jamie.", why: "A clear habit, and you ask what she prefers." },
+          { t: "I'll message you right after every single task I finish, so you always know exactly what's happening.", r: 2, reply: "That might be a lot of messages, but thanks.", why: "Good intent, but too many messages are tiring." },
+          { t: "Only when something goes wrong. Otherwise you can assume it's fine.", r: 1, reply: "I'd like to hear more often. Thanks, Jamie.", why: "Silence makes clients worry." },
+          { t: "I don't really do updates. I find they slow me down, so I just work.", r: 0, reply: "I need updates. Thanks for your time.", why: "Updates are part of the job. Clients can't see your work otherwise." }
+        ] }
+      ] }),
+    modeScene({ id: "job-2", kind: "call", type: "Mock call", title: "Interview: Ruiz Roofing",
+      who: { name: "Victor Ruiz", biz: "Ruiz Roofing, hiring a VA", color: "--l-appt", initials: "VR" },
+      msg: "Victor owns a roofing company in Texas and is always on job sites. He wants a VA for calls, quotes and scheduling. You're Jamie.",
+      notes: ["Victor is in Central Time", "You can work 8am to 2pm his time", "Rates in this game are made up for practice"],
+      tip: "Busy owners like short answers with a number or a plan.",
+      turns: [
+        { them: "I'm busy, so quick: why should I hire a VA at all?", options: [
+          { t: "So you get hours back. I'd take calls, quotes and scheduling, and you stay on the roofs.", r: 3, reply: "Okay, that's what I need.", why: "You answer with what he gets, in his words." },
+          { t: "VAs often cost less than office staff, and many small businesses like yours use one these days.", r: 2, reply: "Cheap isn't everything, but okay.", why: "True, but it's about cost, not his problem." },
+          { t: "Honestly, I'm not sure you need one. It depends.", r: 1, reply: "Then why are we talking?", why: "Unsure answers make him doubt you." },
+          { t: "Because I can do everything better than anyone you've had, guaranteed.", r: 0, reply: "Big promise. We'll see.", why: "A promise you can't prove sounds like a sales trick." }
+        ] },
+        { them: "What hours can you work? I'm in Texas, Central Time.", options: [
+          { t: "8am to 2pm your time. If that changes, I'll tell you a week ahead.", r: 3, reply: "That works for the morning calls.", why: "Clear hours in his time zone, and a promise you can keep." },
+          { t: "Any time you want, day or night, seven days a week.", r: 2, reply: "Nobody can do that. Be realistic.", why: "Eager, but nobody believes it, and it can't last." },
+          { t: "I mostly work in my own time zone, so your customers would need to adjust to my hours a bit.", r: 1, reply: "My customers are here, though.", why: "His customers come first. Your hours must fit them." },
+          { t: "I'll say yes to any hours now and figure it out later.", r: 0, reply: "That worries me.", why: "Saying yes now and failing later breaks trust." }
+        ] },
+        { them: "You'd see customers' addresses and payment info. How do you handle that?", options: [
+          { t: "I keep it in your systems only, use strong passwords, and never share it.", r: 3, reply: "Good answer.", why: "Specific habits he can check." },
+          { t: "I'm careful, don't worry about it.", r: 2, reply: "I'd like something more specific.", why: "Kind, but vague." },
+          { t: "I save a copy on my laptop so I can work faster offline.", r: 1, reply: "I'd rather it stay in our system.", why: "Copies on your laptop are a privacy risk." },
+          { t: "I'd post a few of your jobs with addresses on my social media for my portfolio.", r: 0, reply: "No. That's private.", why: "Customer addresses are private. Never post them." }
+        ] },
+        { them: "What's your rate?", options: [
+          { t: "$12 an hour for 20 hours a week. We can review it after a month.", r: 3, reply: "Fair. Let's try a month.", why: "A clear number and a time to review it." },
+          { t: "Whatever you think is fair. I'm flexible.", r: 2, reply: "I need a number to plan.", why: "Polite, but he has to do the work for you." },
+          { t: "$50 an hour, because I'm worth it, but I've never done this before.", r: 1, reply: "That's high for someone starting.", why: "Your rate should match what you can show." },
+          { t: "Pay me cash, off the books, so we both save on taxes.", r: 0, reply: "No. I keep things legal.", why: "Never suggest breaking tax rules." }
+        ] }
+      ] })
+  ];
+
+  /* Week story: one client from Monday to Friday. Monday's answer changes Thursday, Wednesday's changes Friday. */
+  var STORY_WHO = { name: "Ivy Ellis", biz: "Ellis Event Planning, your client", color: "--l-exec", initials: "IE" };
+  var STORY = {
+    mon: { id: "story-mon", type: "Judgment call", title: "Monday: the venue tour",
+      msg: "Please book the venue tour for the Grant wedding. I think they said Saturday.",
+      notes: ["The Grants' email says \"Sunday afternoon works best\"", "The venue has tours on Saturday and Sunday"],
+      options: [
+        { t: "Tell Ivy the email says Sunday afternoon, and ask her to confirm before you book.", r: 3, why: "You caught a mix-up before it cost anything. One quick check." },
+        { t: "Book Sunday afternoon, since the email says so, and tell Ivy why you did.", r: 2, why: "Probably right, and you explain it. Asking first is safer when the client said something else." },
+        { t: "Book Saturday as Ivy said, and also hold a Sunday slot at the venue too, just in case.", r: 1, why: "Holding two slots is messy, and the venue may not like it." },
+        { t: "Book Saturday. Ivy said Saturday, and she's the boss.", r: 0, why: "You saw the facts didn't match and stayed quiet." }
+      ], tip: "When the client's words and the written facts don't match, point it out." },
+    tue: { id: "story-tue", kind: "order", type: "Put in order", title: "Tuesday: compare florists",
+      msg: "Can you compare the three florist quotes for the Grants?",
+      steps: ["Collect the three florist quotes", "Put them in one table with the same items", "Check what each price includes", "Mark the cheapest full option", "Send Ivy the table with a one-line summary"],
+      why: "Gather, line up, check what's included, then pick. A cheap quote that leaves things out isn't cheaper.",
+      tip: "Compare the same items, or the prices mean nothing." },
+    wed: { id: "story-wed", type: "Judgment call", title: "Wednesday: the guest count",
+      msg: "Caterer here. Can you confirm 120 guests? We need the number today.",
+      who: { name: "Lou Park", biz: "Caterer for the Grant wedding", color: "--l-ecom", initials: "LP" },
+      notes: ["Guest list: 112 said yes, 15 haven't answered", "Ivy is at an event until 6pm but reads Slack"],
+      options: [
+        { t: "Slack Ivy the facts (112 yes, 15 unknown) and tell the caterer you'll confirm by 6pm.", r: 3, why: "The number is Ivy's call. She gets the facts, and the caterer gets a time." },
+        { t: "Tell the caterer 112 for now, and say the final number will come tomorrow.", r: 2, why: "Honest, but they said today, and Ivy didn't choose." },
+        { t: "Wait until Ivy is back in the office tomorrow morning, then send the caterer whatever number she picks.", r: 1, why: "You miss their deadline when Ivy was easy to reach." },
+        { t: "Confirm 120 so there's extra. More food is always safe.", r: 0, why: "You agreed to a cost without asking, based on a guess." }
+      ], tip: "A deadline today plus a client you can reach means: message the client now." },
+    thuGood: { id: "story-thu-a", type: "Judgment call", title: "Thursday: the deposit",
+      msg: "The Grants loved Sunday's tour and want the venue. The venue needs a $500 deposit by Friday.",
+      notes: ["Ivy pays all deposits herself", "You can forward invoices and add calendar reminders"],
+      options: [
+        { t: "Send Ivy the venue invoice with the Friday deadline, and add a reminder to her calendar.", r: 3, why: "Ivy pays, you make it easy and on time." },
+        { t: "Tell the Grants the venue is booked for sure, then forward the deposit invoice to Ivy later today.", r: 2, why: "Close, but it isn't booked until the deposit is paid." },
+        { t: "Wait for Ivy to ask about the deposit.", r: 1, why: "A deadline tomorrow shouldn't wait for her to remember." },
+        { t: "Pay the deposit with the company card saved in the venue portal.", r: 0, why: "A saved card isn't permission to spend." }
+      ], tip: "Access to a card is not permission to use it." },
+    thuBad: { id: "story-thu-b", type: "Judgment call", title: "Thursday: the wrong day",
+      msg: "The Grants went to the venue on Saturday, but they planned Sunday. They're upset. What happened?",
+      notes: ["You booked Saturday", "Their email on Monday said Sunday afternoon"],
+      options: [
+        { t: "Tell Ivy the truth: you booked Saturday and the email said Sunday. Offer to rebook today.", r: 3, why: "Owning a mistake fast is how trust comes back." },
+        { t: "Rebook the Sunday tour quietly first, and then explain it to Ivy once everything is fixed and calm.", r: 2, why: "Fixing it is good, but Ivy is asking now. Answer her first." },
+        { t: "Say the venue must have mixed up the dates.", r: 1, why: "Blaming others falls apart when someone checks." },
+        { t: "Tell Ivy the Grants changed their minds about the day.", r: 0, why: "That's not true, and it hurts the client relationship." }
+      ], tip: "Say what happened, what you'll do, and what you'll change." },
+    friGood: { id: "story-fri-a", type: "Judgment call", title: "Friday: the wrap-up",
+      msg: "Great week! Send me the wrap-up before you log off.",
+      notes: ["Done: venue chosen, florist table sent, guest count confirmed", "Open: deposit due Friday", "Next week: choose the florist"],
+      options: [
+        { t: "Send a short list: what's done, what's open, and what's next week.", r: 3, why: "Easy to read in a minute, and nothing is missed." },
+        { t: "Write her a long, detailed story of every single day, so she has the full picture of everything.", r: 2, why: "Complete, but too long to read quickly." },
+        { t: "Say \"All good this week!\" and log off.", r: 1, why: "Friendly, but she can't see what's open." },
+        { t: "Skip it. Ivy was there, so she already knows.", r: 0, why: "She asked for it. A wrap-up is part of the job." }
+      ], tip: "Done, open, next. Three lines can be enough." },
+    friBad: { id: "story-fri-b", type: "Judgment call", title: "Friday: the catering bill",
+      msg: "The caterer charged $300 more for a late count. What happened? And send me the wrap-up.",
+      notes: ["The caterer asked for the count on Wednesday", "The count went late or was a guess"],
+      options: [
+        { t: "Explain in two lines what happened and what you'll do next time, then send the wrap-up.", r: 3, why: "Honest, short, and you learn from it." },
+        { t: "Send only the wrap-up and leave the catering out.", r: 2, why: "She asked directly. Leaving it out looks like hiding." },
+        { t: "Tell Ivy the caterer's deadline was unfair and too short, so nobody could have done it in time.", r: 1, why: "Ivy was reachable. The deadline wasn't the problem." },
+        { t: "Say the guest list was Ivy's job, not yours.", r: 0, why: "Blaming the client ends trust fast." }
+      ], tip: "When something cost money, say so first." }
+  };
+  function storyScene(o) { var s = modeScene(JSON.parse(JSON.stringify(o))); s.who = s.who || STORY_WHO; return s; }
+  function storyScenes() { return [STORY.mon, STORY.tue, STORY.wed, STORY.thuGood, STORY.friGood].map(storyScene); }
+
+  /* Boss Day: a weekly hard shift from your focus line, with a surprise after task 3. */
+  var BOSS_RULES = { name: "Boss Day", timer: 90, hint: "", strikes: 0, rules: [] };
+  function weekKey() { return ymd(weekStart(new Date())); }
+  function bossLine() { var l = find(LINES, state.focus); return l && l.clients && l.clients.length ? l : find(LINES, "support"); }
+  function bossScenes() {
+    var ln = bossLine(), pool = [];
+    ln.clients.forEach(function (c) { if (unlocked(c)) c.scenes.forEach(function (s) { if (s.kind !== "call") pool.push(s); }); });
+    return seededOrder(pool, "boss" + weekKey() + ln.id).slice(0, 6);
+  }
+
+  /* Client reviews: after a shift, the client leaves a short review. Reviews with 2 or 3 stars fill the portfolio. */
+  var REVIEW_TPL = {
+    3: ["Our VA handled the {skill} work like a pro. Clear updates, careful choices, nothing slipped. I'd work with them again.",
+        "Calm, quick and careful with our {skill} tasks. I didn't have to check their work twice."],
+    2: ["Solid {skill} help. A few things needed a second look, but the updates were clear and the work got done.",
+        "Good {skill} support. Some choices could be sharper, but I'd give them more work."],
+    1: ["The {skill} tasks got done, but some calls needed fixing. With more practice, this VA will get there.",
+        "Mixed week on {skill}. I'd like more checks before things go out."],
+    0: ["This week didn't work out for our {skill} tasks. More care is needed next time.",
+        "Too many risky moves in our {skill} work this time."]
+  };
+  function reviewText(c, n) {
+    var list = REVIEW_TPL[n], skill = c.line ? c.line.name.replace(/ Line$/, "").toLowerCase() : "daily";
+    return list[hashStr(c.id + n) % list.length].replace("{skill}", skill);
+  }
+  function portfolioHTML() {
+    var ids = Object.keys(state.reviews).filter(function (id) { return state.reviews[id].stars >= 2 && find(CLIENTS, id); });
+    ids.sort(function (a, b) { return state.reviews[b].stars - state.reviews[a].stars; });
+    var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button></div>';
+    h += '<header class="masthead"><h1><span class="bullet"></span>Your portfolio</h1><p>Reviews from practice clients after shifts with 2 or 3 stars. They are made up for practice, so use them to see your progress, not as real references.</p></header>';
+    if (!ids.length) {
+      return h + '<section class="card"><p>No reviews yet. Finish a client shift with 2 or 3 stars and the client leaves one here.</p><div class="row-btns"><button type="button" class="btn small" data-act="home">Go to the map</button></div></section>';
+    }
+    h += '<ul class="rv-list">' + ids.map(function (id) {
+      var c = find(CLIENTS, id), rv = state.reviews[id];
+      return '<li class="card rv">' + pic(c) + '<div><p class="rv-text">“' + rv.text + '”</p><p class="dim">' + c.name + ", " + c.biz + " · Level " + c.level + "</p>" + stars(rv.stars) + "</div></li>";
+    }).join("") + "</ul>";
+    var top = ids.slice(0, 2).map(function (id) { return "“" + state.reviews[id].text + "” (" + find(CLIENTS, id).biz + ")"; }).join("\n");
+    return h + shareBox("My VA Line practice portfolio: " + ids.length + plural(ids.length, " review", " reviews") + "\n" + top + "\n" + siteUrl());
+  }
+
+  /* Starting and finishing the new modes. */
+  var NEW_MODES = { boss: "Boss Day", inbox: "Inbox Zero", fix: "Fix the SOP", build: "Write it yourself", interview: "Job interview", story: "Week story" };
+  function startMode(m, arg) {
+    var scenes, rules = PRACTICE_RULES;
+    if (m === "boss") { scenes = bossScenes(); rules = BOSS_RULES; }
+    else if (m === "inbox") { scenes = inboxScenes(); rules = DAILY_RULES; }
+    else if (m === "fix") { scenes = fixScenes(); rules = DAILY_RULES; }
+    else if (m === "build") { scenes = buildScenes(); rules = DAILY_RULES; }
+    else if (m === "interview") scenes = [find(INTERVIEWS, arg) || INTERVIEWS[0]];
+    else if (m === "story") scenes = storyScenes();
+    if (!scenes || !scenes.length) { toast("Nothing to play here yet. Open more clients first."); return; }
+    run = newRun(m, null, scenes, rules);
+    run.modeArg = arg || "";
+    run.startedAt = Date.now();
+    if (m === "boss") run.limit = BOSS_RULES.timer * (state.opt.extra ? 2 : 1);
+    prepScene();
+    view = "scene";
+    render(true);
+  }
+  /* Between tasks: the story swaps in Thursday and Friday, and Boss Day springs its surprise. */
+  function modeBetween() {
+    if (run.mode === "story") {
+      if (run.idx === 3) run.scenes[3] = storyScene(run.points[0] >= 2 ? STORY.thuGood : STORY.thuBad);
+      if (run.idx === 4) run.scenes[4] = storyScene(run.points[2] >= 2 ? STORY.friGood : STORY.friBad);
+    }
+    if (run.mode === "boss" && run.idx === 3) { run.surprise = true; run.limit = 60 * (state.opt.extra ? 2 : 1); }
+  }
+  function finishMode() {
+    var total = 0, marks = "", max = run.scenes.length * 3;
+    for (var i = 0; i < run.scenes.length; i++) { var p = run.points[i] || 0; total += p; marks += MARK[p]; }
+    var pct = Math.round((total / max) * 100), m = run.mode, md = state.modes;
+    run.result = { total: total, max: max, pct: pct, marks: marks, secs: Math.round((Date.now() - run.startedAt) / 1000) };
+    if (m === "boss") {
+      if (md.bossK !== weekKey()) { md.bossK = weekKey(); md.bossBest = 0; }
+      run.result.badge = pct >= 65 && md.bossBest < 65;
+      if (run.result.badge) md.bossWins++;
+      md.bossBest = Math.max(md.bossBest, pct);
+    }
+    if (m === "inbox") { run.result.newBest = total > md.inboxBest; md.inboxBest = Math.max(md.inboxBest, total); }
+    if (m === "interview" && pct >= 70) md.hired[run.modeArg || INTERVIEWS[0].id] = 1;
+    touch(); saveAll();
+  }
+  var STORY_END = [
+    [80, "Ivy wants to keep working with you next month. She says you catch things before they become problems."],
+    [55, "Ivy is happy overall, but she'll check a few things more closely next week."],
+    [0, "Ivy is unsure. Read the recap, then play the week again and see how the story changes."]
+  ];
+  function modeDoneHTML() {
+    var r = run.result, m = run.mode, name = NEW_MODES[m], md = state.modes;
+    var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button><span class="crumb">' + name + "</span></div>";
+    h += '<section class="card result"><p class="eyebrow">' + name + '</p><p class="big-score mono"><span data-count="' + r.pct + '">' + r.pct + "</span>%</p>" +
+      '<p class="marks" aria-label="Your answers, best to risky">' + r.marks + "</p>";
+    var head = r.pct >= 85 ? "Sharp work!" : r.pct >= 65 ? "Solid" : r.pct >= 45 ? "Getting there" : "Tough round";
+    var extra = "";
+    if (m === "boss") {
+      head = r.pct >= 65 ? "Boss Day cleared!" : "The boss wins this week";
+      extra = r.badge ? '<div class="rank-card"><span class="eyebrow">Badge earned</span><p class="rc-name">Boss Day, week of ' + weekKey().slice(5) + "</p><p>Badges so far: " + md.bossWins + "</p></div>" :
+        "<p>Score 65% or more to earn this week's badge. Your best this week: " + md.bossBest + "%.</p>";
+    } else if (m === "inbox") {
+      extra = "<p>You sorted " + run.scenes.length + " messages in " + Math.floor(r.secs / 60) + ":" + pad2(r.secs % 60) + ". " + (r.newBest ? "New best!" : "Your best: " + md.inboxBest + "/" + r.max + ".") + "</p>";
+    } else if (m === "interview") {
+      head = r.pct >= 70 ? "You got the job!" : "Not this time";
+      extra = "<p>" + (r.pct >= 70 ? "The client liked your clear, honest answers." : "Score 70% or more to get the job. Read the call recap below.") + "</p>";
+    } else if (m === "story") {
+      head = "The week is over";
+      extra = "<p>" + STORY_END.filter(function (e) { return r.pct >= e[0]; })[0][1] + '</p><p class="dim">Your Monday and Wednesday choices changed what happened on Thursday and Friday.</p>';
+    }
+    h += "<h2>" + head + "</h2>" + extra;
+    h += shareBox("VA Line " + name + ": " + r.pct + "% " + r.marks + "\nCan you beat it? " + siteUrl());
+    h += '<div class="recap"><p class="recap-tip">Tap any task to read the feedback.</p>';
+    run.scenes.forEach(function (s, i) {
+      h += '<details class="recap-item"><summary><span class="ri-t">' + s.title + '<small class="tap-hint">Tap to read why</small></span>' + badge(run.points[i] || 0) + '</summary><p class="best-text">' + (s.kind && s.kind !== "call" ? s.why : bestText(s)) + "</p></details>";
+    });
+    h += '</div><div class="row-btns"><button type="button" class="btn" data-act="mode-again">Play again</button><button type="button" class="btn ghost" data-act="home">Back to map</button></div></section>';
+    return h;
+  }
+  function interviewsHTML() {
+    var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button><span class="crumb">Job interview</span></div>';
+    h += '<header class="masthead"><h1><span class="bullet"></span>Job interview</h1><p>A client interviews you on a call. Answer honestly and clearly. Score 70% or more to get the job.</p></header>';
+    return h + '<ul class="call-list">' + INTERVIEWS.map(function (s) {
+      var got = state.modes.hired[s.id];
+      return '<li class="card"><div><p class="eyebrow">' + s.who.biz + '</p><p class="s-name">' + s.title + '</p><p class="g-hint">' + s.turns.length + " questions" + (got ? " · You got this job" : "") + "</p></div>" +
+        '<button type="button" class="btn small" data-act="interview" data-id="' + s.id + '">' + (got ? "Again" : "Start") + "</button></li>";
+    }).join("") + "</ul>";
+  }
+
+  /* Task kinds for the new modes: fix (find the swapped pair), build (pick one part per line), sort (pick a bucket). */
+  function fixPts() {
+    var hit = run.sel.filter(function (p) { return run.fixPair.indexOf(p) > -1; }).length;
+    return hit === 2 ? 3 : hit === 1 ? 1 : 0;
+  }
+  function buildPts(sc) {
+    var ok = 0;
+    sc.slots.forEach(function (s, i) { if (run.bsel[i] === 0) ok++; });
+    return ok === 4 ? 3 : ok === 3 ? 2 : ok === 2 ? 1 : 0;
+  }
+  function fixHTML(sc) {
+    var h;
+    if (run.picked === null) {
+      h = '<h2 class="ask">Find the two steps in the wrong place</h2><p class="sub">Tap two steps. Tap again to undo.</p><div class="ord" role="list">';
+      run.order.forEach(function (k, pos) {
+        var on = run.sel.indexOf(pos) > -1;
+        h += '<button type="button" class="ord-item' + (on ? " on" : "") + '" role="listitem" data-act="fixtap" data-k="' + pos + '" aria-pressed="' + on + '"><span class="ord-n mono">' + (pos + 1) + '</span><span class="txt">' + sc.steps[k] + "</span></button>";
+      });
+      return h + '</div><div class="row-btns"><button type="button" class="btn" data-act="check"' + (run.sel.length === 2 ? "" : " disabled") + ">" + (run.sel.length === 2 ? "Swap these two" : run.sel.length + " of 2 picked") + "</button></div>";
+    }
+    var a = run.fixPair[0], b = run.fixPair[1];
+    h = '<h2 class="ask">The fixed checklist</h2><p class="sub">Steps ' + (a + 1) + " and " + (b + 1) + ' were swapped.</p><ol class="ord-result">';
+    sc.steps.forEach(function (t, i) {
+      var moved = i === a || i === b;
+      h += '<li class="' + (moved ? "off" : "ok") + '" style="--i: ' + i + '"><span class="ord-n mono">' + (i + 1) + '</span><div class="txt">' + t + (moved ? '<span class="you">' + (run.sel.indexOf(i) > -1 ? "You found this one" : "You missed this one") + "</span>" : "") + "</div></li>";
+    });
+    h += "</ol>";
+    if (sc.why) h += '<p class="why-box">' + gloss(sc.why) + "</p>";
+    return h;
+  }
+  function buildHTML(sc) {
+    var done = run.picked !== null, h = '<h2 class="ask">' + (done ? "How your message did" : "Build your reply") + "</h2>";
+    if (!done) h += '<p class="sub">Pick one part for each line. Your message shows below.</p>';
+    sc.slots.forEach(function (s, i) {
+      h += '<div class="bld"><p class="eyebrow">' + s.label + '</p><div class="bld-opts">';
+      run.border[i].forEach(function (oi) {
+        var on = run.bsel[i] === oi;
+        if (!done) h += '<button type="button" class="bld-o' + (on ? " on" : "") + '" data-act="bld" data-s="' + i + '" data-o="' + oi + '" aria-pressed="' + on + '">' + s.opts[oi] + "</button>";
+        else if (on || oi === 0) h += '<p class="bld-o ' + (oi === 0 ? "ok" : "off") + '">' + s.opts[oi] + '<span class="you">' + (oi === 0 ? (on ? "Your pick, the best one" : "The best one") : "Your pick") + "</span></p>";
+      });
+      h += "</div></div>";
+    });
+    var parts = sc.slots.map(function (s, i) { return run.bsel[i] === undefined ? "" : s.opts[run.bsel[i]]; }).filter(Boolean);
+    h += '<div class="bld-preview"><p class="eyebrow">Your message</p><p>' + (parts.length ? parts.join(" ") : '<span class="dim">Pick parts above.</span>') + "</p></div>";
+    if (!done) {
+      var n = Object.keys(run.bsel).length, full = n === sc.slots.length;
+      h += '<div class="row-btns"><button type="button" class="btn" data-act="check"' + (full ? "" : " disabled") + ">" + (full ? "Send it" : n + " of " + sc.slots.length + " parts") + "</button></div>";
+    } else if (sc.why) h += '<p class="why-box">' + gloss(sc.why) + "</p>";
+    return h;
+  }
+  function sortHTML(sc) {
+    var done = run.picked !== null, h = (run.idx === 0 && !done ? inboxRulesHTML() : "") + '<h2 class="ask">' + (done ? "Where it belongs" : "Where does this go?") + '</h2><div class="opts" role="list">';
+    BUCKETS.forEach(function (b, i) {
+      if (!done) h += '<button type="button" class="opt" role="listitem" data-act="sortpick" data-i="' + i + '"><span class="ltr">' + LETTERS[i] + '</span><span class="txt">' + b + "</span></button>";
+      else h += '<div class="opt locked ' + RATING[sc.r[i]].cls + '" role="listitem"><span class="ltr">' + LETTERS[i] + '</span><div class="txt">' + b + (i === run.picked ? '<span class="you">Your pick</span>' : "") + '<div class="why">' + badge(sc.r[i]) + "</div></div></div>";
+    });
+    h += "</div>";
+    if (done) h += '<p class="why-box">' + gloss(sc.why) + "</p>";
+    return h;
+  }
+  function inboxRulesHTML() {
+    return '<div class="notes"><p class="eyebrow">Maya\'s rules</p><ul>' + INBOX_RULES.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>";
   }
   function careerHTML() {
     var back = { welcome: "Back", start: "Back to Start here", guide: "Back to Field Guide" }[careerFrom] || "Back to map";
@@ -10324,6 +10820,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       tile("duo-setup", "Duo Ride", "Two players, one device. Compare answers.", state.modes.duoGames ? state.modes.duoGames + plural(state.modes.duoGames, " game", " games") + " played" : "Bring a study buddy") +
       tile("topics", "Practice Loop", "Pick one skill and practice just that.", "No timer, free hints") +
       tile("calls", "Mock Call", "Practice real phone calls, turn by turn.", callScenes().length + " calls to practice") +
+      tile("boss", "Boss Day", "A hard weekly shift with a surprise. Win a badge.", state.modes.bossK === weekKey() ? "This week: " + state.modes.bossBest + "%" : "New boss this week") +
+      tile("inbox", "Inbox Zero", "Sort 10 messages: reply, ask, escalate or archive.", state.modes.inboxBest ? "Your best: " + state.modes.inboxBest + "/30" : "Set your first score") +
+      tile("fix-mode", "Fix the SOP", "Find the two steps in the wrong place.", "Short checklists") +
+      tile("build", "Write it yourself", "Build a clear reply from parts.", "4 messages") +
+      tile("interviews", "Job interview", "A client interviews you on a call.", Object.keys(state.modes.hired).length + " of " + INTERVIEWS.length + " jobs won") +
+      tile("story", "Week story", "One client, Monday to Friday. Choices carry over.", "5 days") +
       "</div></section>" +
       '<section class="card learn-row"><div><p class="eyebrow">Learn about VA work</p><p>' +
       (state.start.done ? "Brush up on the basics or find free courses." : "New to VA work or switching careers? Start with the short tour.") + "</p></div>" +
@@ -10376,6 +10878,19 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     else if (act === "tour-task") startTour();
     else if (act === "tour-finish") finishTour();
     else if (act === "career") openCareer();
+    else if (act === "boss" || act === "inbox" || act === "build" || act === "story") startMode(act);
+    else if (act === "fix-mode") startMode("fix");
+    else if (act === "interview") startMode("interview", el.getAttribute("data-id"));
+    else if (act === "interviews") { view = "interviews"; run = null; render(true); }
+    else if (act === "portfolio") { view = "portfolio"; run = null; render(true); }
+    else if (act === "mode-again" && run) startMode(run.mode, run.modeArg);
+    else if (act === "fixtap" && run && run.picked === null) {
+      var fk = parseInt(el.getAttribute("data-k"), 10), fi = run.sel.indexOf(fk);
+      if (fi > -1) run.sel.splice(fi, 1); else if (run.sel.length < 2) run.sel.push(fk);
+      render();
+    }
+    else if (act === "bld" && run && run.picked === null) { run.bsel[+el.getAttribute("data-s")] = +el.getAttribute("data-o"); render(); }
+    else if (act === "sortpick" && run && run.picked === null) { var si = +el.getAttribute("data-i"); run.picked = si; award(run.scenes[run.idx].r[si]); }
     else if (act === "progress") { view = "progress"; run = null; render(true); }
     else if (act === "tip-ok" || act === "tips-off") {
       if (act === "tips-off") state.tips.off = 1; else state.tips[el.getAttribute("data-k")] = 1;

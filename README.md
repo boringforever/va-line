@@ -42,6 +42,8 @@ Tap any underlined word to see what it means.
 - **Daily, weekly and monthly goals**, plus a streak.
 - **Your progress:** your strongest skills, what to practice next, and stars for each line.
 - **Share your results** after a shift or a rank-up, and tips that guide you through your first shift.
+- **New modes:** Boss Day (a hard weekly shift with a surprise), Inbox Zero (sort 10 messages), Fix the SOP, Write it yourself (build a reply from parts), Job interview (a client interviews you), and Week story (Monday to Friday, where your choices change what happens).
+- **Client reviews and a portfolio** that fills up as you earn stars.
 
 Your progress is saved in your browser, on the device where you play.
 
