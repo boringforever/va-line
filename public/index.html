@@ -207,6 +207,11 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px
 .chip.soon .dot { opacity: 0.45; }
 .lines .chip { padding: 5px 11px 5px 7px; font-size: 0.86rem; gap: 6px; }
 .lines .chip .dot { width: 12px; height: 12px; }
+/* the line you are viewing: filled in its color, with a tick in the dot */
+.lines .chip.active { background: var(--c); border-color: var(--c); color: #0b1220; font-weight: 700; box-shadow: 0 0 0 3px var(--bg, #0b1220), 0 0 0 5px var(--c); }
+.lines .chip.active .dot { background: #fff; display: grid; place-items: center; }
+.lines .chip.active .dot::after { content: ""; width: 3px; height: 6px; border: solid #0b1220; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.lines .chip.active small { color: #0b1220; opacity: 0.7; }
 #line-route { scroll-margin-top: 72px; }
 .chip small { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .sec-title { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
@@ -8583,7 +8588,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   /* Map tabs (owner's request, Dec 2026): Clients (the main game), Daily goals and Ways to play, to cut scrolling. */
   var mapTab = "main";
   function mapTabsHTML() {
-    var d = dailyGoals(), tabs = [["main", "Clients"], ["goals", "Daily goals <small>" + countDone(d) + "/" + d.length + "</small>"], ["modes", "Ways to play"]];
+    var d = dailyGoals(), tabs = [["main", "Your route"], ["goals", "Daily goals <small>" + countDone(d) + "/" + d.length + "</small>"], ["modes", "Ways to play"]];
     return '<div class="map-tabs" role="tablist" aria-label="Map sections">' + tabs.map(function (x) {
       var on = mapTab === x[0];
       return '<button type="button" role="tab" class="map-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="maptab" data-v="' + x[0] + '">' + x[1] + "</button>";
