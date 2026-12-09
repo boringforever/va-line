@@ -429,6 +429,14 @@ button.bld-o { cursor: pointer; }
 .rv-text { font-weight: 600; margin: 4px 0 8px; }
 .rv-list { list-style: none; margin: 0; padding: 0; }
 .rv { display: flex; gap: 12px; align-items: flex-start; }
+.mode-lock { border-style: dashed; opacity: 0.75; cursor: default; }
+.mode-lock .m-title::before { content: "🔒 "; }
+.unlock-pop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(5, 10, 20, 0.6); animation: fade-in 0.25s ease-out both; }
+.up-card { width: min(400px, 100%); padding: 20px; border-radius: 16px; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+.up-card h2 { margin: 4px 0 10px; }
+.up-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.up-list li { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
+.up-list span { font-size: 0.9rem; color: var(--muted); }
 .credit { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .credit a { color: var(--accent); font-weight: 600; }
 .w-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
@@ -938,7 +946,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   .bubble.fresh .dots { display: none; }
   .ld-dots { display: none; }
   .ld-txt { opacity: 1; animation: none; }
-  .ld-msg, .ld-me .avatar, .ld-dot, .ld-btns .btn.big { animation: none !important; }
+  .ld-msg, .ld-me .avatar, .ld-dot, .ld-btns .btn.big, .unlock-pop, .up-card { animation: none !important; }
   .toast, .bubble .msg, .just .tick, .just .tick::after { animation: none !important; }
   .ntf.fresh, .spot-ban, .spot-ban .ring, .bell.ring, .acc-list li, .acc-ok::before, .appwin, .aw-bar::after { animation: none !important; }
   .scene *, .bust *, .task-art *, .res-art *, .fb-react *, .blink, .acc-tile, .acc-ck, .tap-hand, .ntf.tapped::after { animation: none !important; }
@@ -7773,7 +7781,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       learn: {},
       opt: { extra: false, theme: "auto" },
       xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0,
-      start: { path: "", done: false }, tips: {}, reviews: {},
+      start: { path: "", done: false }, tips: {}, reviews: {}, modesSeen: -1,
       modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0, bossK: "", bossBest: 0, bossWins: 0, inboxBest: 0, hired: {} }
     };
   }
@@ -8577,7 +8585,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var h = '<header class="masthead"><h1><span class="bullet"></span>Your route map</h1>' +
       "<p>Every client is a stop on your line. Make the call, learn why it works, and ride on toward Senior VA.</p></header>";
     h += playerHTML(xp, ri);
-    h += modesHTML();
+    h += modesHTML() + unlockPopHTML();
     h += goalsHTML();
     if (state.answered === 0) {
       h += '<section class="card howto"><h2>How it works</h2><ol>' +
@@ -10844,23 +10852,44 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   }
 
   /* ----- Home: ways to play, and the learning shortcuts. ----- */
+  /* Ways to play open step by step (owner's request, Dec 2026), so new players aren't flooded with tiles.
+     Each mode opens at an XP amount. The map shows the open ones plus one teaser tile for the next group,
+     and a pop-up (unlockPopHTML) lists modes that opened since the last visit (state.modesSeen). */
+  var MODES = [
+    { act: "daily", xp: 0, title: "Daily Ticket", text: "Same 5 tasks for everyone today. Share your score.", status: function () { var dy = state.modes.daily; return dy.k === ymd(new Date()) ? "Done today: " + dy.score + "/" + DAILY_TASKS * 3 + " " + dy.marks : "New set today"; } },
+    { act: "topics", xp: 0, title: "Practice Loop", text: "Pick one skill and practice just that.", status: function () { return "No timer, free hints"; } },
+    { act: "calls", xp: 40, title: "Mock Call", text: "Practice real phone calls, turn by turn.", status: function () { return callScenes().length + " calls to practice"; } },
+    { act: "build", xp: 40, title: "Write it yourself", text: "Build a clear reply from parts.", status: function () { return "4 messages"; } },
+    { act: "sprint", xp: 100, title: "Express", text: "As many tasks as you can in 3 minutes.", status: function () { return state.modes.sprintBest ? "Your best: " + state.modes.sprintBest + " pts" : "Set your first score"; } },
+    { act: "inbox", xp: 100, title: "Inbox Zero", text: "Sort 10 messages: reply, ask, escalate or archive.", status: function () { return state.modes.inboxBest ? "Your best: " + state.modes.inboxBest + "/30" : "Set your first score"; } },
+    { act: "interviews", xp: 100, title: "Job interview", text: "A client interviews you on a call.", status: function () { return Object.keys(state.modes.hired).length + " of " + INTERVIEWS.length + " jobs won"; } },
+    { act: "fix-mode", xp: 180, title: "Fix the SOP", text: "Find the two steps in the wrong place.", status: function () { return "Short checklists"; } },
+    { act: "story", xp: 180, title: "Week story", text: "One client, Monday to Friday. Choices carry over.", status: function () { return "5 days"; } },
+    { act: "duo-setup", xp: 180, title: "Duo Ride", text: "Two players, one device. Compare answers.", status: function () { return state.modes.duoGames ? state.modes.duoGames + plural(state.modes.duoGames, " game", " games") + " played" : "Bring a study buddy"; } },
+    { act: "boss", xp: 280, title: "Boss Day", text: "A hard weekly shift with a surprise. Win a badge.", status: function () { return state.modes.bossK === weekKey() ? "This week: " + state.modes.bossBest + "%" : "New boss this week"; } }
+  ];
+  function openModes() { var xp = totalXp(); return MODES.filter(function (m) { return xp >= m.xp; }); }
+  function modeTile(m) {
+    return '<button type="button" class="mode" data-act="' + m.act + '"><span class="m-title">' + m.title + '</span><span class="m-text">' + m.text + '</span><span class="m-status">' + m.status() + "</span></button>";
+  }
+  /* Pop-up when new modes have opened. The first time, it only records what is already open. */
+  function unlockPopHTML() {
+    var open = openModes();
+    if (state.modesSeen < 0) { state.modesSeen = open.length; saveAll(); return ""; }
+    if (open.length <= state.modesSeen) return "";
+    var fresh = open.slice(state.modesSeen);
+    return '<div class="unlock-pop" role="dialog" aria-modal="true" aria-labelledby="up-title"><div class="up-card">' +
+      '<p class="eyebrow">New ways to play</p><h2 id="up-title">' + (fresh.length === 1 ? "A new mode is open!" : fresh.length + " new modes are open!") + "</h2>" +
+      '<ul class="up-list">' + fresh.map(function (m) { return "<li><strong>" + m.title + "</strong><span>" + m.text + "</span></li>"; }).join("") + "</ul>" +
+      '<div class="row-btns"><button type="button" class="btn" data-act="up-try" data-m="' + fresh[0].act + '">Try ' + fresh[0].title + '</button><button type="button" class="btn ghost" data-act="up-close">Later</button></div></div></div>';
+  }
   function modesHTML() {
-    var dy = state.modes.daily, today = ymd(new Date()), doneToday = dy.k === today;
-    var tile = function (act, title, text, status) {
-      return '<button type="button" class="mode" data-act="' + act + '"><span class="m-title">' + title + '</span><span class="m-text">' + text + '</span><span class="m-status">' + status + "</span></button>";
-    };
+    var open = openModes(), xp = totalXp();
+    var next = MODES.filter(function (m) { return m.xp > xp; });
+    var nextXp = next.length ? next[0].xp : 0, nextN = next.filter(function (m) { return m.xp === nextXp; }).length;
+    var teaser = next.length ? '<div class="mode mode-lock" aria-label="Locked"><span class="m-title">' + nextN + (nextN === 1 ? " more mode" : " more modes") + '</span><span class="m-text">Keep playing to open new ways to practice.</span><span class="m-status">Opens at ' + nextXp + " XP (you have " + xp + ")</span></div>" : "";
     return '<section class="modes"><div class="sec-title"><p class="eyebrow">Ways to play</p></div><div class="mode-grid">' +
-      tile("daily", "Daily Ticket", "Same 5 tasks for everyone today. Share your score.", doneToday ? "Done today: " + dy.score + "/" + DAILY_TASKS * 3 + " " + dy.marks : "New set today") +
-      tile("sprint", "Express", "As many tasks as you can in 3 minutes.", state.modes.sprintBest ? "Your best: " + state.modes.sprintBest + " pts" : "Set your first score") +
-      tile("duo-setup", "Duo Ride", "Two players, one device. Compare answers.", state.modes.duoGames ? state.modes.duoGames + plural(state.modes.duoGames, " game", " games") + " played" : "Bring a study buddy") +
-      tile("topics", "Practice Loop", "Pick one skill and practice just that.", "No timer, free hints") +
-      tile("calls", "Mock Call", "Practice real phone calls, turn by turn.", callScenes().length + " calls to practice") +
-      tile("boss", "Boss Day", "A hard weekly shift with a surprise. Win a badge.", state.modes.bossK === weekKey() ? "This week: " + state.modes.bossBest + "%" : "New boss this week") +
-      tile("inbox", "Inbox Zero", "Sort 10 messages: reply, ask, escalate or archive.", state.modes.inboxBest ? "Your best: " + state.modes.inboxBest + "/30" : "Set your first score") +
-      tile("fix-mode", "Fix the SOP", "Find the two steps in the wrong place.", "Short checklists") +
-      tile("build", "Write it yourself", "Build a clear reply from parts.", "4 messages") +
-      tile("interviews", "Job interview", "A client interviews you on a call.", Object.keys(state.modes.hired).length + " of " + INTERVIEWS.length + " jobs won") +
-      tile("story", "Week story", "One client, Monday to Friday. Choices carry over.", "5 days") +
+      open.map(modeTile).join("") + teaser +
       "</div></section>" +
       '<section class="card learn-row"><div><p class="eyebrow">Learn about VA work</p><p>' +
       (state.start.done ? "Brush up on the basics or find free courses." : "New to VA work or switching careers? Start with the short tour.") + "</p></div>" +
@@ -10926,6 +10955,11 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     }
     else if (act === "bld" && run && run.picked === null) { run.bsel[+el.getAttribute("data-s")] = +el.getAttribute("data-o"); render(); }
     else if (act === "sortpick" && run && run.picked === null) { var si = +el.getAttribute("data-i"); run.picked = si; award(run.scenes[run.idx].r[si]); }
+    else if (act === "up-close" || act === "up-try") {
+      state.modesSeen = openModes().length; touch(); saveAll();
+      var pop = root.querySelector(".unlock-pop"); if (pop) pop.remove();
+      if (act === "up-try") { var tb = root.querySelector('.mode[data-act="' + el.getAttribute("data-m") + '"]'); if (tb) tb.click(); }
+    }
     else if (act === "progress") { view = "progress"; run = null; render(true); }
     else if (act === "tip-ok" || act === "tips-off") {
       if (act === "tips-off") state.tips.off = 1; else state.tips[el.getAttribute("data-k")] = 1;
