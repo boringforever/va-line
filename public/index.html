@@ -167,6 +167,10 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px
 .streak .lbl { font-size: 0.78rem; color: var(--muted); }
 
 /* Goals */
+.map-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--edge); position: sticky; top: 8px; z-index: 5; }
+.map-tab { flex: 1; padding: 10px 8px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.map-tab small { font-family: var(--font-mono, monospace); font-weight: 600; opacity: 0.8; }
+.map-tab.on { background: var(--accent); color: var(--accent-ink, #062a1a); }
 .goals { display: flex; flex-direction: column; gap: 14px; }
 .goals-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .goals-head h2 { font-size: 1.35rem; font-weight: 700; }
@@ -968,6 +972,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   "use strict";
 
   var XP_PER_POINT = 10;
+  /* Quick daily tasks (ROUTINE) give half XP (owner's request, Dec 2026), so ranks come mainly from client shifts. */
+  var QUICK_XP_PER_POINT = 5, routineIds = null;
+  function xpPer(id) {
+    if (!routineIds) { routineIds = {}; ROUTINE.scenes.forEach(function (s) { routineIds[s.id] = 1; }); }
+    return routineIds[id] ? QUICK_XP_PER_POINT : XP_PER_POINT;
+  }
   var LS_KEY = "va-line-progress-v1";
 
   /* Higher ranks need XP and proof: stars with a client of a given level, so nobody reaches Senior on easy clients alone. */
@@ -7827,7 +7837,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 
   function totalXp() {
     var t = 0;
-    Object.keys(state.best).forEach(function (k) { t += (+state.best[k] || 0) * XP_PER_POINT; });
+    Object.keys(state.best).forEach(function (k) { t += (+state.best[k] || 0) * xpPer(k); });
     /* xpCut: XP held back on half-XP shifts (extra time costs half XP on that shift and the next 2) */
     return Math.max(0, t + learnedCount() * LEARN_XP - state.xpCut);
   }
@@ -8137,7 +8147,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     sc.tags.forEach(function (t) { state.d.tags[t] = (state.d.tags[t] || 0) + 1; });
     state.w.days[state.d.k] = 1;
     if (pts === 3) { state.w.best++; state.m.best++; }
-    var gainXp = gain * XP_PER_POINT;
+    var gainXp = gain * xpPer(sc.id);
     if (run.halfXp && gainXp > 0) { var cut = Math.floor(gainXp / 2); state.xpCut += cut; gainXp -= cut; }
     state.m.xp += gainXp;
     state.answered++;
@@ -8570,6 +8580,15 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function lineHeading(l, extra) {
     return '<div class="sec-title"><h2 style="--c: var(' + l.color + ')"><span class="bar-chip" style="--line: var(' + l.color + ')"></span>' + lineIcon(l.id, "line-ic") + l.name + '</h2><p class="dim">' + l.blurb + (extra || "") + "</p></div>";
   }
+  /* Map tabs (owner's request, Dec 2026): Clients (the main game), Daily goals and Ways to play, to cut scrolling. */
+  var mapTab = "main";
+  function mapTabsHTML() {
+    var d = dailyGoals(), tabs = [["main", "Clients"], ["goals", "Daily goals <small>" + countDone(d) + "/" + d.length + "</small>"], ["modes", "Ways to play"]];
+    return '<div class="map-tabs" role="tablist" aria-label="Map sections">' + tabs.map(function (x) {
+      var on = mapTab === x[0];
+      return '<button type="button" role="tab" class="map-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="maptab" data-v="' + x[0] + '">' + x[1] + "</button>";
+    }).join("") + "</div>";
+  }
   function homeHTML() {
     rollPeriods();
     var xp = totalXp(), ri = rankIndex(xp);
@@ -8584,15 +8603,15 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     homeHere = { line: vl.id, id: hereId };
     var h = '<header class="masthead"><h1><span class="bullet"></span>Your route map</h1>' +
       "<p>Every client is a stop on your line. Make the call, learn why it works, and ride on toward Senior VA.</p></header>";
-    h += playerHTML(xp, ri);
-    h += modesHTML() + unlockPopHTML();
-    h += goalsHTML();
+    h += playerHTML(xp, ri) + unlockPopHTML() + mapTabsHTML();
+    if (mapTab === "goals") return h + goalsHTML() + footHTML();
+    if (mapTab === "modes") return h + modesHTML() + footHTML();
     if (state.answered === 0) {
       h += '<section class="card howto"><h2>How it works</h2><ol>' +
         "<li><span>Pick a line and a client, or start a goal from today's list.</span></li>" +
         "<li><span>Read the task. Some are clear, some are vague, and some are traps.</span></li>" +
         "<li><span>Most tasks are A, B, C or D. Others ask you to put steps in order or spot the mistakes in a draft.</span></li>" +
-        "<li><span>The best move earns 30 XP, a good one 20, a weak one 10, a risky one 0.</span></li>" +
+        "<li><span>With a client, the best move earns 30 XP, a good one 20, a weak one 10, a risky one 0. Quick tasks from your goals give half.</span></li>" +
         "<li><span>It gets harder as you go. Level 1 has free hints, Level 3 adds a timer, and Level 4 ends your shift after two risky moves.</span></li>" +
         "<li><span>Finish a client for a score. 50% earns a star, 85% earns three. Retry any time.</span></li></ol></section>";
     }
@@ -8616,7 +8635,10 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       h += "<section id=\"line-route\">" + lineHeading(vl, " Get 100% with a client to open the next level.") + '<ul class="route" style="--line: var(' + vl.color + ')">' +
         vl.clients.map(function (c) { return stationHTML(c, c.id === hereId, xp); }).join("") + "</ul></section>";
     }
-    h += '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
+    return h + footHTML();
+  }
+  function footHTML() {
+    var h = '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
     if (resetAsk) h += '<div class="confirm"><span>Erase all progress?</span><button type="button" class="btn small" data-act="reset-yes">Yes, erase</button><button type="button" class="btn small ghost" data-act="reset-no">Cancel</button></div>';
     else h += '<button type="button" class="link" data-act="reset">Reset progress</button>';
     return h + "</footer>";
@@ -8887,7 +8909,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var fb = run.fb, quick = run.mode === "quick";
     var h = '<section class="fb ' + RATING[fb.pts].cls + '" aria-live="polite">' + '<div class="fb-art">' + sceneArtHTML(sc) + "</div>" + '<h3>' + (run.timedOut ? "Time's up!" : fb.capped ? "Best move, but you used a hint." : headFor(fb.pts, sc.id)) + "</h3>";
     if (run.timedOut) h += "<p>The client waited too long. At this level, no answer counts as a risky move.</p>";
-    h += '<p class="note-line">' + fb.pts + " of 3 points" + (fb.gainXp > 0 ? ", +<span data-count='" + fb.gainXp + "'>" + fb.gainXp + "</span> XP" + (fb.halved ? " (half XP)" : "") : (fb.pts === 3 ? ", already counted before" : "")) + "</p>";
+    h += '<p class="note-line">' + fb.pts + " of 3 points" + (fb.gainXp > 0 ? ", +<span data-count='" + fb.gainXp + "'>" + fb.gainXp + "</span> XP" + (fb.halved || xpPer(sc.id) < XP_PER_POINT ? " (half XP)" : "") : (fb.pts === 3 ? ", already counted before" : "")) + "</p>";
     if (fb.capped) h += '<p class="note-line">You used a hint, so this one was capped at 2 points.</p>';
     if (fb.combo) h += '<p class="note-line"><span class="combo">Combo x' + fb.combo + "</span> " + fb.combo + " best moves in a row. Keep it going!</p>";
     if (run.ended) h += '<p class="note-line">That\'s two risky moves. ' + firstName(run.client) + " ends the shift here.</p>";
@@ -10386,7 +10408,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   /* Boss Day: a weekly hard shift from your focus line, with a surprise after task 3. */
   var BOSS_RULES = { name: "Boss Day", timer: 90, hint: "", strikes: 0, rules: [] };
   function weekKey() { return ymd(weekStart(new Date())); }
-  function bossLine() { var l = find(LINES, state.focus); return l && l.clients && l.clients.length ? l : find(LINES, "support"); }
+  function bossLine() { var l = find(LINES, state.focus); return l && l.clients && l.clients.length && lineUnlocked(l) ? l : find(LINES, "support"); }
   function bossScenes() {
     var ln = bossLine(), pool = [];
     ln.clients.forEach(function (c) { if (unlocked(c)) c.scenes.forEach(function (s) { if (s.kind !== "call") pool.push(s); }); });
@@ -10923,6 +10945,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     else if (act === "hint") useHint();
     else if (act === "next") next();
     else if (act === "focus") setFocus(el.getAttribute("data-v"));
+    else if (act === "maptab") { mapTab = el.getAttribute("data-v"); render(); }
     else if (act === "line") {
       viewLine = el.getAttribute("data-id");
       render();
@@ -10958,7 +10981,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     else if (act === "up-close" || act === "up-try") {
       state.modesSeen = openModes().length; touch(); saveAll();
       var pop = root.querySelector(".unlock-pop"); if (pop) pop.remove();
-      if (act === "up-try") { var tb = root.querySelector('.mode[data-act="' + el.getAttribute("data-m") + '"]'); if (tb) tb.click(); }
+      if (act === "up-try") { mapTab = "modes"; render(); var tb = root.querySelector('.mode[data-act="' + el.getAttribute("data-m") + '"]'); if (tb) tb.click(); }
     }
     else if (act === "progress") { view = "progress"; run = null; render(true); }
     else if (act === "tip-ok" || act === "tips-off") {
