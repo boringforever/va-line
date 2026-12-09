@@ -316,6 +316,7 @@ button.opt:hover { border-color: var(--fg); }
 @keyframes ld-show { to { opacity: 1; } }
 .ld-name { margin: 8px 0 0; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: 1; }
 .ld-tag { margin: 0; color: var(--muted); }
+.ld-sub { margin: -10px 0 0; max-width: 30em; font-size: 0.95rem; }
 .ld-btns { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
 .ld-btns .btn.big { animation: rise 0.5s ease-out 2.4s both, cta-pulse 2.6s ease-out 3.4s infinite; }
 .ld-link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.9rem; text-decoration: underline; cursor: pointer; padding: 6px; }
@@ -8657,15 +8658,15 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     }).join("") + "</div>";
   }
   /* Landing (owner's request, Dec 2026): the first screen on every load. Only a few things, to make people curious:
-     the avatar, a client message that types in, the name and one button. "What is this?" opens the full welcome hub. */
+     the avatar, a client message that types in, the name and one button. "Take the 1-minute tour" opens the Start here tour. */
   function landingHTML() {
     var back = state.answered > 0 || learnedCount() > 0;
     return '<section class="landing">' + floatersHTML() + '<div class="ld-me">' + AVATAR + "</div>" +
       '<div class="ld-msg" role="status"><span class="ld-from"><span class="ld-dot" aria-hidden="true"></span>New message from a client</span>' +
       '<p><span class="ld-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ld-txt">Hi! Are you my new assistant? I really need help today.</span></p></div>' +
-      '<h1 class="ld-name">VA Line</h1><p class="ld-tag">Practice the job before the job.</p>' +
+      '<h1 class="ld-name">VA Line</h1><p class="ld-tag">Practice the job before the job.</p><p class="ld-sub">A free game where you handle real virtual assistant tasks.</p>' +
       '<div class="ld-btns"><button type="button" class="btn big" data-act="' + (back ? "home" : "hub") + '">' + (back ? "Continue" : "Answer the client") + "</button>" +
-      '<button type="button" class="ld-link" data-act="hub">What is this?</button></div></section>';
+      '<button type="button" class="ld-link" data-act="start-here">Take the 1-minute tour</button></div></section>';
   }
   function welcomeHTML() {
     rollPeriods();
