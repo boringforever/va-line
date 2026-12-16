@@ -401,7 +401,7 @@ button.opt:hover { border-color: var(--fg); }
 .w-levels { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 520px; font-size: 0.85rem; }
 .w-levels li { padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--edge); color: var(--muted); }
 .w-levels b { color: var(--fg); font-family: var(--font-data); font-weight: 500; margin-right: 4px; }
-.w-btns .btn.big { animation: rise 0.5s ease-out 0.3s both, cta-pulse 2.6s ease-out 1.6s infinite; }
+.w-btns .btn.big { animation: rise 0.5s ease-out 0.3s both, cta-pulse 2.6s ease-out 1.6s 1; }
 @keyframes cta-pulse { 0% { box-shadow: 0 0 0 0 var(--accent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
 .btn.big { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: 0.02em; padding: 12px 56px; border-radius: 12px; }
 .w-note { font-size: 0.85rem; color: var(--muted); max-width: 34em; }
@@ -624,6 +624,7 @@ button.bld-o { cursor: pointer; }
 /* Home extras */
 .mast-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .mast-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.first-shift { border-left: 4px solid var(--c); display: flex; flex-direction: column; gap: 10px; }
 .guide-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .guide-cta > div { flex: 1 1 260px; min-width: 0; }
 
@@ -968,6 +969,29 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   .call-dot, .cb.cur { animation: none !important; }
   .w-btns .btn.big, .ladder li.cur .dot { animation: none !important; }
 }
+/* Calm mode (state.opt.calm): the same rules as the reduce-motion block above. Keep the two in step. */
+html.calm .coach-tip, html.calm .rank-card, html.calm .w-hero .avatar, html.calm .tk-punch, html.calm .tk-stamp, html.calm .w-float, html.calm .w-wave, html.calm .w-greet { animation: none !important; }
+html.calm .w-ic { transition: none; }
+html.calm .recap-item summary::before { transition: none; }
+html.calm * { transition: none !important; scroll-behavior: auto !important; }
+html.calm .fb { animation: none; }
+html.calm .confetti { display: none; }
+html.calm .fl-pulse { display: none; }
+html.calm .welcome *, html.calm .pin.here, html.calm .ord-result li, html.calm .fixes li { animation: none !important; }
+html.calm .bubble.fresh .dots { display: none; }
+html.calm .ld-dots { display: none; }
+html.calm .ld-txt { opacity: 1; animation: none; }
+html.calm .ld-msg, html.calm .ld-me .avatar, html.calm .ld-dot, html.calm .ld-btns .btn.big, html.calm .unlock-pop, html.calm .up-card { animation: none !important; }
+html.calm .toast, html.calm .bubble .msg, html.calm .just .tick, html.calm .just .tick::after { animation: none !important; }
+html.calm .ntf.fresh, html.calm .spot-ban, html.calm .spot-ban .ring, html.calm .bell.ring, html.calm .acc-list li, html.calm .acc-ok::before, html.calm .appwin, html.calm .aw-bar::after { animation: none !important; }
+html.calm .scene *, html.calm .bust *, html.calm .task-art *, html.calm .res-art *, html.calm .fb-react *, html.calm .blink, html.calm .acc-tile, html.calm .acc-ck, html.calm .tap-hand, html.calm .ntf.tapped::after { animation: none !important; }
+html.calm .tap-hand { display: none; }
+html.calm .res-line, html.calm .task-art .tick { stroke-dashoffset: 0 !important; }
+html.calm .task-art .fly { display: none; }
+html.calm .acc-ok::before { transform: rotate(-45deg); }
+html.calm .aw-bar::after { display: none; }
+html.calm .call-dot, html.calm .cb.cur { animation: none !important; }
+html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !important; }
 </style>
 </head>
 <body>
@@ -1263,13 +1287,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
           quote: { who: "Customer, order #1182", text: "My pot arrived cracked in two pieces. Photos attached. I'd like a replacement." },
           notes: ["Policy: damaged items reported within 7 days with a photo get a free replacement or a refund, the customer's choice", "Delivered 2 days ago and the photos clearly show the crack", "Replacement orders are made in the shop dashboard"],
           options: [
-            { t: "Apologize, confirm she qualifies under the policy, create the replacement order, and send her the tracking when it ships. Tag the ticket 'damaged in transit' and add a line to Tessa's weekly note so she can look at the packaging.", r: 3,
+            { t: "Apologize, create the free replacement, send the tracking, and tag the ticket “damaged in transit” for Tessa's weekly note.", r: 3,
                why: "You applied the policy exactly and also made the problem visible, so it can be fixed instead of repeating." },
-            { t: "Apologize, confirm she qualifies under the policy, create the replacement in the dashboard and send her the tracking when it ships. Close the ticket once it's sent so the queue stays clean, and thank her for sending the photos so quickly.", r: 2,
+            { t: "Apologize, create the free replacement in the dashboard, send her the tracking, and close the ticket so the queue stays clean.", r: 2,
                why: "Correct outcome. Skipping the tag and the note means the same problem may keep happening without Tessa knowing." },
-            { t: "Ask her to send the broken pot back before you ship the replacement, so the shop can inspect the damage and be sure the claim is genuine. Offer to email her a return label.", r: 1,
+            { t: "Ask her to mail the broken pot back first, so the shop can check the damage before replacing it.", r: 1,
                why: "That isn't in the policy and it adds delay. The photos are the proof the shop asked for." },
-            { t: "Offer a 10% code for her next order instead, since replacements cost money. It keeps the customer happy and saves the shop the cost of a new pot.", r: 0,
+            { t: "Offer her a 10% code for her next order instead, since a replacement pot costs the shop money.", r: 0,
                why: "That quietly swaps the shop's promise for a smaller one. Follow the stated policy unless the owner changes it." }
           ],
           tip: "Follow the written policy exactly, then look for the pattern. Tagging tickets is how one-off problems become fixes."
@@ -1280,13 +1304,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
           quote: { who: "Customer", text: "This is the THIRD time my order is late! I want a full refund of $85 and I'm going to leave a review." },
           notes: ["You can refund up to $40 on your own. Anything above needs Tessa's OK", "Tracking: the parcel is delayed at a depot, new delivery date in 2 days", "She has ordered 4 times, and 2 earlier orders really were late"],
           options: [
-            { t: "Apologize for the repeated delays, share the tracking and new date, and say her refund request has gone to the owner, with an answer due within 24 hours. Send Tessa a summary with the order history, tracking and a suggested action.", r: 3,
-               why: "You stayed calm, gave the customer a clear next step and time, and handed Tessa everything she needs to decide quickly." },
-            { t: "Apologize sincerely and thank her for ordering four times, check the tracking and share the new delivery date, tell her you'll get back to her about the refund soon, and let Tessa know about the complaint. It covers every point she raised.", r: 2,
+            { t: "Apologize, share the new date, say the owner will answer about the refund within 24 hours, and brief Tessa.", r: 3,
+               why: "You stayed calm and gave the customer a clear next step and time. Brief Tessa with the order history, tracking and your suggestion." },
+            { t: "Apologize, thank her for four orders, share the new date, say you'll reply about the refund soon, and tell Tessa.", r: 2,
                why: "Good tone and the right person is informed. But 'soon' and no recommendation leave the customer waiting and Tessa doing extra work." },
-            { t: "Reply that the delays are caused by the courier, not the shop, so there's nothing the shop can do. Explain that the parcel is moving again and will arrive in 2 days, and say you're sorry she's had to wait. Being honest about what the shop controls avoids promising things it can't deliver.", r: 1,
+            { t: "Explain that the courier caused the delay, not the shop, and that the parcel will arrive in 2 days.", r: 1,
                why: "It may be true, but it sounds like a brush-off to someone let down three times. It's also not your decision to make." },
-            { t: "Approve the full $85 refund yourself so the review never happens. She's been let down three times, and a quick yes now costs less than a bad review.", r: 0,
+            { t: "Approve the full $85 refund yourself right away, so she has no reason to leave a bad review.", r: 0,
                why: "That's above what you're allowed to approve. Even if Tessa would say yes, going over your limit breaks her trust." }
           ],
           tip: "Know your limit. When a request is above it, escalate with a summary and a suggestion, and tell the customer what happens next and when."
@@ -1296,13 +1320,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
           msg: "I keep typing the same answers about shipping times and plant care. Can you make this easier?",
           notes: ["About 200 past conversations in the inbox", "The help desk tool supports saved replies", "The shop's website has no FAQ page yet"],
           options: [
-            { t: "Go through past conversations to find the ten most common questions, draft saved replies and a short FAQ, and send both to Tessa to check. Once she approves, load the saved replies into the help desk and tag them so they're easy to find.", r: 3,
+            { t: "Find the ten most common questions in past chats, draft saved replies, and load them once Tessa approves.", r: 3,
                why: "You built from real questions, kept the owner in charge of the answers, and finished by putting the tool to work." },
-            { t: "Draft a FAQ document from the past conversations, covering shipping times and plant care, and send it to Tessa for review. Suggest publishing it on the website once she has checked the answers, and offer to link it in your signature so customers find it without having to ask.", r: 2,
+            { t: "Draft an FAQ document about shipping and plant care from past chats, and send it to Tessa to review.", r: 2,
                why: "A solid start and she stays in control. Saved replies in the help desk would also save her typing every day, so the job is half done." },
-            { t: "Write saved replies from your own plant-care knowledge and start using them right away. It's quicker than waiting for approval, and the answers are basic enough that they're unlikely to cause trouble. Tessa can tweak them later if she wants.", r: 1,
+            { t: "Write saved replies from your own plant-care knowledge and start using them today. Tessa can edit them later.", r: 1,
                why: "Fast, but plant advice should match what Tessa tells her customers. A wrong watering tip can kill a plant, and a policy answer you guessed can cost money." },
-            { t: "Set up an auto-reply telling everyone to check the website's FAQ page for shipping and plant-care answers. It cuts the typing straight away and customers get an instant response.", r: 0,
+            { t: "Set up an auto-reply that tells every customer to check the website's FAQ page for answers.", r: 0,
                why: "There's no FAQ page yet, so customers get sent to a page that doesn't exist. Build the answers first, then point people to them." }
           ],
           tip: "Repeat questions are a system to build. Collect real questions first, get the owner's approval on the answers, then automate."
@@ -7797,7 +7821,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       m: { k: "", xp: 0, runs: 0, best: 0, three: 0 },
       streak: { count: 0, last: "", top: 0 },
       learn: {},
-      opt: { extra: false, theme: "auto" },
+      opt: { extra: false, theme: "auto", calm: false },
       xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0, rankTop: 0,
       start: { path: "", done: false }, tips: {}, reviews: {}, modesSeen: -1,
       modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0, bossK: "", bossBest: 0, bossWins: 0, inboxBest: 0, hired: {} }
@@ -7822,7 +7846,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (!s.tips || Array.isArray(s.tips)) s.tips = {};
     if (!s.reviews || Array.isArray(s.reviews)) s.reviews = {};
     var op = s.opt || {};
-    s.opt = { extra: !!op.extra, theme: ["auto", "light", "dark"].indexOf(op.theme) > -1 ? op.theme : "auto" };
+    s.opt = { extra: !!op.extra, theme: ["auto", "light", "dark"].indexOf(op.theme) > -1 ? op.theme : "auto", calm: !!op.calm };
     var st = s.start || {};
     s.start = { path: ["new", "shift", "pro", "skip"].indexOf(st.path) > -1 ? st.path : "", done: !!st.done };
     var md = s.modes || {}, dy = md.daily || {};
@@ -7926,6 +7950,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function levelLockText(c) { return "Get 100% with a Level " + prevLevel(c) + " client in this line to open it."; }
   function unlocked(c) { return (!c.line || lineUnlocked(c.line)) && levelOpen(c); }
 
+  /* Gentle start (Dec 2026 audit): the map opens in stages. First the route and the first client (FIRST_CLIENT, Level 1
+     Customer Support). Daily goals and the streak after the first client shift, the Field Guide card at 40 XP or after a
+     lesson, and Ways to play at Junior VA. Saves that already saw the Ways to play tab (modesSeen set) keep it. */
+  var FIRST_CLIENT = "shop";
+  function firstShiftDone() { return Object.keys(state.runs).length > 0; }
+  function goalsOpen() { return firstShiftDone() || state.answered >= 4; }
+  function modesTabOpen() { return rankIndex(totalXp()) >= 1 || state.modesSeen >= 0; }
   function streakNow() {
     var last = state.streak.last;
     if (!last) return 0;
@@ -8400,6 +8431,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var t = state.opt.theme;
     if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     else document.documentElement.removeAttribute("data-theme");
+
+    /* Calm mode: the same motion rules as the device's "reduce motion" setting, switched on in the game. */
+    document.documentElement.classList.toggle("calm", !!state.opt.calm);
   }
   function cycleTheme() {
     state.opt.theme = THEMES[(THEMES.indexOf(state.opt.theme) + 1) % THEMES.length];
@@ -8432,7 +8466,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 
   /* Small motion helpers: toasts, count up, the avatar riding the line to the next client. */
   var toastBox = null, justDone = [], justLesson = "", lastHere = {}, homeHere = null;
-  function reduceMotion() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function reduceMotion() { if (state.opt.calm) return true; try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
   function toast(html) {
     if (!toastBox) {
       toastBox = document.createElement("div");
@@ -8501,7 +8535,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       '<p class="xp"><span class="mono">' + xp + " XP</span> " +
       (nx ? '<span class="dim">Next, ' + nx.name + ": " + nextRankGap(xp, ri) + "</span>" : '<span class="dim">top rank reached</span>') + "</p>" +
       '<button type="button" class="btn small ghost pg-link" data-act="progress">See your progress</button></div>' +
-      '<div class="streak"><span class="num mono">' + sk + '</span><span class="lbl">' + plural(sk, "day streak", "day streak") + "</span></div></section>";
+      (goalsOpen() ? '<div class="streak"><span class="num mono">' + sk + '</span><span class="lbl">' + plural(sk, "day streak", "day streak") + "</span></div>" : "") + "</section>";
   }
 
   function dailyItem(g) {
@@ -8597,7 +8631,10 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   /* Map tabs (owner's request, Dec 2026): Clients (the main game), Daily goals and Ways to play, to cut scrolling. */
   var mapTab = "main";
   function mapTabsHTML() {
-    var d = dailyGoals(), tabs = [["main", "Your route"], ["goals", "Daily goals <small>" + countDone(d) + "/" + d.length + "</small>"], ["modes", "Ways to play"]];
+    var d = dailyGoals(), tabs = [["main", "Your route"]];
+    if (goalsOpen()) tabs.push(["goals", "Daily goals <small>" + countDone(d) + "/" + d.length + "</small>"]);
+    if (modesTabOpen()) tabs.push(["modes", "Ways to play"]);
+    if (tabs.length < 2) return "";
     return '<div class="map-tabs" role="tablist" aria-label="Map sections">' + tabs.map(function (x) {
       var on = mapTab === x[0];
       return '<button type="button" role="tab" class="map-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="maptab" data-v="' + x[0] + '">' + x[1] + "</button>";
@@ -8617,9 +8654,17 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     homeHere = { line: vl.id, id: hereId };
     var h = '<header class="masthead"><h1><span class="bullet"></span>Your route map</h1>' +
       "<p>Every client is a stop on your line. Make the call, learn why it works, and ride on toward Senior VA.</p></header>";
+    if ((mapTab === "goals" && !goalsOpen()) || (mapTab === "modes" && !modesTabOpen())) mapTab = "main";
     h += playerHTML(xp, ri) + unlockPopHTML() + mapTabsHTML();
     if (mapTab === "goals") return h + goalsHTML() + footHTML();
     if (mapTab === "modes") return h + modesHTML() + footHTML();
+    var fc = find(CLIENTS, FIRST_CLIENT);
+    if (!firstShiftDone() && fc && unlocked(fc)) {
+      h += '<section class="card first-shift" style="--c: var(' + fc.color + ')"><div class="who">' + pic(fc) + '<div style="min-width:0"><p class="eyebrow">Your first shift</p><p class="s-name">' + fc.biz + "</p>" +
+        '<p class="s-biz">' + fc.name + ", Level " + fc.level + " · " + LEVEL_NAMES[fc.level] + "</p></div></div>" +
+        "<p>Start here. Free hints, no timer, and a short tip at each step. More of the map opens as you play.</p>" +
+        '<div class="row-btns"><button type="button" class="btn" data-act="start" data-client="' + fc.id + '">Start the shift</button></div></section>';
+    }
     if (state.answered === 0) {
       h += '<section class="card howto"><h2>How it works</h2><ol>' +
         "<li><span>Pick a line and a client, or start a goal from today's list.</span></li>" +
@@ -8630,7 +8675,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         "<li><span>Finish a client for a score. 50% earns a star, 85% earns three. Retry any time.</span></li></ol></section>";
     }
     var ld = learnedCount();
-    if (ld < LESSONS.length) {
+    if (ld < LESSONS.length && (ld > 0 || xp >= 40)) {
       h += '<section class="card guide-cta"><div><p class="eyebrow">Field Guide</p><p><strong>' + ld + " of " + LESSONS.length +
         "</strong> lessons done. Quick reads on what VA courses often teach, each with a one-question check worth " + LEARN_XP + " XP.</p></div>" +
         '<button type="button" class="btn small" data-act="guide">' + (ld ? "Keep reading" : "Start reading") + "</button></section>";
@@ -8655,6 +8700,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var h = '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
     if (resetAsk) h += '<div class="confirm"><span>Erase all progress?</span><button type="button" class="btn small" data-act="reset-yes">Yes, erase</button><button type="button" class="btn small ghost" data-act="reset-no">Cancel</button></div>';
     else h += '<button type="button" class="link" data-act="reset">Reset progress</button>';
+    h += '<button type="button" class="link calm-btn" data-act="calm" aria-pressed="' + !!state.opt.calm + '">Calm mode: ' + (state.opt.calm ? "on" : "off") + "</button>";
     return h + "</footer>";
   }
 
@@ -8717,7 +8763,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var xp = totalXp(), back = state.answered > 0 || learnedCount() > 0;
     var ri = rankIndex(xp), rank = RANKS[ri], nx = RANKS[ri + 1];
     var greet = back ? "Welcome back!<br>Ready for your next stop?" : "Hi there!<br>Ready to practice?";
-    var h = '<section class="welcome">' + flowBg() + floatersHTML() + '<div class="w-hero"><div class="w-me">' + AVATAR +
+    /* Calmer hub (Dec 2026 audit): no floating icons here (they stay on the landing), and the main buttons come before the rank ladder. */
+    var h = '<section class="welcome">' + flowBg() + '<div class="w-hero"><div class="w-me">' + AVATAR +
       '<span class="w-greet"><span class="w-wave" aria-hidden="true">👋</span> ' + greet + "</span></div>" +
       '<span class="w-badge">Practice the job before the job</span><h1>VA Line</h1>' +
       '<p class="w-head">Can you make it to <em>Senior VA</em>?</p>' +
@@ -8726,7 +8773,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     /* Rank ladder: where you are now, and how far to the next rank. */
     var frac = nx ? Math.max(0, Math.min(0.95, (xp - rank.xp) / (nx.xp - rank.xp))) : 0;
     var fill = Math.min(100, ((ri + frac) / (RANKS.length - 1)) * 100);
-    h += '<div class="ladder"><p class="eyebrow">Climb the ranks</p><div class="ladder-track"><span class="ladder-fill" style="--w:' + fill.toFixed(1) + '%"></span><ol>' +
+    var lad = '<div class="ladder"><p class="eyebrow">Climb the ranks</p><div class="ladder-track"><span class="ladder-fill" style="--w:' + fill.toFixed(1) + '%"></span><ol>' +
       RANKS.map(function (r, i) {
         var cls = i < ri ? "done" : i === ri ? "cur" : "";
         return '<li class="' + cls + '"><span class="dot"></span><span class="rk">' + r.name.replace(/ VA$/, "") + '</span><span class="rx mono">' + r.xp + " XP</span>" +
@@ -8742,7 +8789,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var stats = back
       ? [[xp, "XP earned"], [starsGot + "/" + CLIENTS.length * 3, "Stars"], [streakNow(), "Day streak"]]
       : [[ALL_SCENES.length, "Tasks"], [CLIENTS.length, "Clients"], [LESSONS.length, "Lessons"]];
-    h += '<div class="w-stats">' + stats.map(function (s) {
+    lad += '<div class="w-stats">' + stats.map(function (s) {
       return '<div class="w-stat"><span class="num mono">' + s[0] + '</span><span class="lbl">' + s[1] + "</span></div>";
     }).join("") + "</div>";
 
@@ -8755,9 +8802,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 
     h += '<div class="w-btns"><button type="button" class="btn big" data-act="play">' + (back ? "Continue as " + rank.name : "Start your first shift") +
       '</button><button type="button" class="btn ghost" data-act="start-here">New to VA? Start here</button></div>' +
-      '<p class="w-modes">Also: ' + openModes().filter(function (m) { return HUB_LINKS[m.act]; }).map(function (m) {
+      '<p class="w-modes">Also: ' + (modesTabOpen() ? openModes() : []).filter(function (m) { return HUB_LINKS[m.act]; }).map(function (m) {
         return '<button type="button" class="link" data-act="' + m.act + '">' + HUB_LINKS[m.act] + "</button> · ";
-      }).join("") + '<button type="button" class="link" data-act="career">VA career guide</button></p>';
+      }).join("") + '<button type="button" class="link" data-act="career">VA career guide</button></p>' + lad;
 
     /* Two groups: beginner-friendly lines first, specialist lines after. Step up stays locked until stepOpen(). */
     var stepIsOpen = stepOpen();
@@ -8944,7 +8991,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (quick) {
       h += '<button type="button" class="btn" data-act="home">Back to map</button><button type="button" class="btn ghost" data-act="quick" data-tag="' + run.tag + '">Another one</button>';
     } else if (run.mode === "tour") {
-      h += '<button type="button" class="btn" data-act="tour-finish">Finish the tour</button><button type="button" class="btn ghost" data-act="career">Read the VA career guide</button>';
+      h += '<button type="button" class="btn" data-act="tour-finish">' + (firstShiftDone() ? "Finish the tour" : "Meet your first client") + "</button>" + '<button type="button" class="btn ghost" data-act="career">Read the VA career guide</button>';
     } else if (run.mode === "mock") {
       h += '<button type="button" class="btn" data-act="calls">More mock calls</button><button type="button" class="btn ghost" data-act="mock" data-id="' + sc.id + '">Call again</button>';
     } else if (run.mode === "sprint") {
@@ -10053,9 +10100,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         "<p>A virtual assistant helps a business or a busy person from a distance. Day to day that can mean answering emails, keeping a calendar, replying to customers, updating spreadsheets, booking travel and keeping files tidy.</p>" +
         '<p class="st-box"><strong>In short:</strong> you handle tasks for someone, and they can trust it\'s done without checking.</p>' },
       { title: "The kinds of VA work", body:
-        "<p>Most VAs start with general tasks, then choose an area they like (a niche). VA Line has one line for each:</p><ul class=\"st-list\">" +
-        LINES.map(function (l) { return '<li style="--c: var(' + l.color + ')"><strong>' + l.name.replace(/ Line$/, "") + ":</strong> " + l.blurb + "</li>"; }).join("") +
-        "</ul><p class=\"dim\">Social media, bookkeeping and real estate support are coming later.</p>" },
+        "<p>Most VAs start with general tasks, then choose an area they like (a niche). VA Line has a line for each. Start with these:</p><ul class=\"st-list\">" +
+        LINES.filter(function (l) { return l.tier === "start"; }).map(function (l) { return '<li style="--c: var(' + l.color + ')"><strong>' + l.name.replace(/ Line$/, "") + ":</strong> " + l.blurb + "</li>"; }).join("") +
+        "</ul><p class=\"dim\">" + LINES.filter(function (l) { return l.tier === "step"; }).length + " specialist lines, like Executive Assistant and Medical Admin, open after the basics. Bookkeeping and real estate support are coming later.</p>" },
       { title: "Skills clients look for", body:
         '<ul class="st-list plain"><li><strong>Clear communication.</strong> Short updates, and a real time instead of "soon".</li>' +
         "<li><strong>Organization.</strong> Nothing gets lost: emails, files, dates.</li>" +
@@ -10127,6 +10174,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function finishTour() {
     state.start.done = true;
     touch(); saveAll();
+    var fc = find(CLIENTS, FIRST_CLIENT);
+    if (!firstShiftDone() && fc && unlocked(fc)) { toast("Tour done. Here's your first client."); startClient(fc.id); return; }
     toast("Tour done. You're ready for your first client.");
     goHome();
   }
@@ -10954,7 +11003,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   /* Pop-up when new modes have opened. The first time, it only records what is already open. */
   function unlockPopHTML() {
     var open = openModes();
-    if (state.modesSeen < 0) { state.modesSeen = open.length; saveAll(); return ""; }
+    if (!modesTabOpen()) return "";
+    if (state.modesSeen < 0) state.modesSeen = 0; /* the tab just opened: list every open mode */
     if (open.length <= state.modesSeen) return "";
     var fresh = open.slice(state.modesSeen);
     /* "Try" offers the first new mode the player can play now (Mock Call waits for Step up). */
@@ -11011,7 +11061,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       var tabEl = root.querySelector(".tab.active"), routeEl = document.getElementById("line-route");
       try { if (tabEl) tabEl.focus({ preventScroll: true }); } catch (err) {}
       /* jump to the chosen line, so players don't have to scroll past the list */
-      if (routeEl) routeEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      if (routeEl) routeEl.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
     }
     else if (act === "play") { if (!state.start.path && state.answered === 0) openStart(0); else goHome(); }
     else if (act === "home") goHome();
@@ -11067,6 +11117,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     else if (act === "guide-back") guideBack();
     else if (act === "lq" && !lessonLocked(find(LESSONS, el.getAttribute("data-l")) || {})) answerLesson(el.getAttribute("data-l"), parseInt(el.getAttribute("data-i"), 10));
     else if (act === "theme") cycleTheme();
+    else if (act === "calm") { state.opt.calm = !state.opt.calm; applyTheme(); touch(); saveAll(); render(); refocus('[data-act="calm"]'); toast(state.opt.calm ? "Calm mode on: less motion." : "Calm mode off."); }
     else if (act === "cfg") { cfgOpen = !cfgOpen; render(); }
     else if (act === "reset") { resetAsk = true; render(); }
     else if (act === "reset-no") { resetAsk = false; render(); }
