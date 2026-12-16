@@ -819,6 +819,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 .task-art .react { transform-box: fill-box; transform-origin: center; animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s both; }
 .task-art.settled .ent, .task-art.settled .stamp, .task-art.settled .slot, .task-art.settled .hl, .task-art.settled .gbar, .task-art.settled .donut { animation: none; }
 .task-art.settled .tick, .task-art.settled .res-line { animation: none; stroke-dashoffset: 0; }
+.task-art.out-bad .tick { visibility: hidden; } /* no green ticks after a weak or risky answer */
 /* notifications */
 .ntf-av { position: relative; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; background: var(--art-wall); }
 .ntf-av .bust { display: block; }
@@ -965,6 +966,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   .acc-ok::before { transform: rotate(-45deg); }
   .aw-bar::after { display: none; }
   .call-dot, .cb.cur { animation: none !important; }
+  .w-btns .btn.big, .ladder li.cur .dot { animation: none !important; }
 }
 </style>
 </head>
@@ -2633,7 +2635,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         tip: "Check coverage early enough that a problem can be fixed before the patient is standing at the desk."
       },
       {
-        id: "r-messages", type: "Daily check", title: "Portal messages", tags: ["messages"],
+        id: "r-messages", type: "Daily check", title: "Portal messages", tags: ["messages"], lesson: "medical",
         who: { name: "Dr. Nadia Rahman", biz: "Rahman Internal Medicine", color: "--l-medical", initials: "NR" },
         msg: "Four portal messages came in this morning. Can you sort them?",
         notes: ["A: 'Can I get a refill of my blood pressure medicine?'", "B: 'What time does my appointment on Friday start?'", "C: 'I have a fever and my rash is spreading fast.'", "D: 'I have a question about my bill.'"],
@@ -7795,7 +7797,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       streak: { count: 0, last: "", top: 0 },
       learn: {},
       opt: { extra: false, theme: "auto" },
-      xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0,
+      xpCut: 0, slow: 0, stepUp: false, streak3: 0, bestStreak: 0, rankTop: 0,
       start: { path: "", done: false }, tips: {}, reviews: {}, modesSeen: -1,
       modes: { daily: { k: "", score: -1, marks: "" }, sprintBest: 0, duoGames: 0, bossK: "", bossBest: 0, bossWins: 0, inboxBest: 0, hired: {} }
     };
@@ -7815,6 +7817,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     s.xpCut = Math.max(0, +s.xpCut || 0);
     s.slow = clamp(+s.slow || 0, 0, 2);
     s.stepUp = !!s.stepUp; s.streak3 = Math.max(0, +s.streak3 || 0); s.bestStreak = Math.max(0, +s.bestStreak || 0);
+    s.rankTop = clamp(Math.floor(+s.rankTop || 0), 0, RANKS.length - 1);
     if (!s.tips || Array.isArray(s.tips)) s.tips = {};
     if (!s.reviews || Array.isArray(s.reviews)) s.reviews = {};
     var op = s.opt || {};
@@ -7857,13 +7860,15 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function needText(need) {
     return "get " + need.stars + (need.stars === 1 ? " star" : " stars") + " with a Level " + need.level + " client";
   }
-  /* Ranks are climbed in order: each needs its XP and its proof. */
+  /* Ranks are climbed in order: each needs its XP and its proof. A rank once reached is kept (state.rankTop),
+     so a later XP change (like quick tasks giving half XP) never takes a rank away. */
   function rankIndex(xp) {
     var ri = 0;
     for (var i = 1; i < RANKS.length; i++) {
       if (xp >= RANKS[i].xp && proofMet(RANKS[i].need)) ri = i; else break;
     }
-    return ri;
+    if (ri > state.rankTop) state.rankTop = ri;
+    return Math.max(ri, state.rankTop);
   }
   /* What still stands between the player and the next rank, as a short phrase. */
   function nextRankGap(xp, ri) {
@@ -8158,7 +8163,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     state.answered++;
 
     run.points[run.idx] = pts;
-    run.combo = pts === 3 ? run.combo + 1 : 0;
+    run.combo = pts === 3 && !run.hints[run.idx] ? run.combo + 1 : 0; /* same rule as the best run: no hint */
     var last = run.idx === run.scenes.length - 1;
     if (run.mode === "client" && run.rules.strikes && pts === 0) {
       run.strikes++;
@@ -8334,13 +8339,16 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   }
 
   /* Field Guide */
+  /* The lesson linked under a task: its own `lesson`, else a lesson with a matching tag that is general or made
+     for this task's line, else a lesson for the line. Never a lesson from another line, and never a locked one. */
   function lessonFor(sc) {
-    if (sc.lesson) return find(LESSONS, sc.lesson);
+    var set = sc.lesson ? find(LESSONS, sc.lesson) : null;
+    if (set && !lessonLocked(set)) return set;
     var line = sc.client && sc.client.line ? sc.client.line.id : "", hit = null;
     LESSONS.forEach(function (L) {
-      if (!hit && sc.tags.some(function (t) { return L.tags.indexOf(t) > -1; })) hit = L;
+      if (!hit && !lessonLocked(L) && (!line || !L.lines.length || L.lines.indexOf(line) > -1) && sc.tags.some(function (t) { return L.tags.indexOf(t) > -1; })) hit = L;
     });
-    if (!hit && line) LESSONS.forEach(function (L) { if (!hit && L.lines.indexOf(line) > -1) hit = L; });
+    if (!hit && line) LESSONS.forEach(function (L) { if (!hit && !lessonLocked(L) && L.lines.indexOf(line) > -1) hit = L; });
     return hit;
   }
   function openGuide(id) {
@@ -8484,7 +8492,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 
   function playerHTML(xp, ri) {
     var rank = RANKS[ri], nx = RANKS[ri + 1];
-    var pct = nx ? Math.min(100, Math.round(((xp - rank.xp) / (nx.xp - rank.xp)) * 100)) : 100;
+    var pct = nx ? Math.max(0, Math.min(100, Math.round(((xp - rank.xp) / (nx.xp - rank.xp)) * 100))) : 100;
     var sk = streakNow();
     return '<section class="card player">' + AVATAR +
       '<div><p class="eyebrow">Your rank</p><h2 class="rank">' + rank.name + "</h2>" +
@@ -8520,7 +8528,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         var on = state.focus === f[0];
         return '<button type="button" class="btn small' + (on ? "" : " ghost") + '" data-act="focus" data-v="' + f[0] + '" aria-pressed="' + on + '">' + f[1] + "</button>";
       }).join("") + "</div>";
-    h += '<div class="g-block"><h3>Today <span class="count">' + countDone(d) + " of " + d.length + '</span></h3><ul>' + d.map(dailyItem).join("") + "</ul></div>";
+    h += '<div class="g-block"><h3>Today <span class="count">' + countDone(d) + " of " + d.length + '</span></h3><p class="g-hint">Finish all of today\'s goals to add a day to your streak.</p><ul>' + d.map(dailyItem).join("") + "</ul></div>";
     h += '<div class="g-block"><h3>This week <span class="count">' + countDone(w) + " of " + w.length + '</span></h3><ul>' + w.map(periodItem).join("") + "</ul></div>";
     h += '<div class="g-block"><h3>This month <span class="count">' + countDone(m) + " of " + m.length + '</span></h3><ul>' + m.map(periodItem).join("") + "</ul></div>";
     if (cfgOpen) {
@@ -8715,7 +8723,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       '<p class="w-tag">Practice real client messages and calls. Choose the best answer, earn XP and move up five ranks. Make risky choices and the client may end your shift.</p></div>';
 
     /* Rank ladder: where you are now, and how far to the next rank. */
-    var frac = nx ? Math.min(0.95, (xp - rank.xp) / (nx.xp - rank.xp)) : 0;
+    var frac = nx ? Math.max(0, Math.min(0.95, (xp - rank.xp) / (nx.xp - rank.xp))) : 0;
     var fill = Math.min(100, ((ri + frac) / (RANKS.length - 1)) * 100);
     h += '<div class="ladder"><p class="eyebrow">Climb the ranks</p><div class="ladder-track"><span class="ladder-fill" style="--w:' + fill.toFixed(1) + '%"></span><ol>' +
       RANKS.map(function (r, i) {
@@ -8746,8 +8754,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 
     h += '<div class="w-btns"><button type="button" class="btn big" data-act="play">' + (back ? "Continue as " + rank.name : "Start your first shift") +
       '</button><button type="button" class="btn ghost" data-act="start-here">New to VA? Start here</button></div>' +
-      '<p class="w-modes">Also: <button type="button" class="link" data-act="daily">Daily Ticket</button> · <button type="button" class="link" data-act="sprint">3-minute Express</button> · ' +
-      '<button type="button" class="link" data-act="duo-setup">Duo Ride with a friend</button> · <button type="button" class="link" data-act="career">VA career guide</button></p>';
+      '<p class="w-modes">Also: ' + openModes().filter(function (m) { return HUB_LINKS[m.act]; }).map(function (m) {
+        return '<button type="button" class="link" data-act="' + m.act + '">' + HUB_LINKS[m.act] + "</button> · ";
+      }).join("") + '<button type="button" class="link" data-act="career">VA career guide</button></p>';
 
     /* Two groups: beginner-friendly lines first, specialist lines after. Step up stays locked until stepOpen(). */
     var stepIsOpen = stepOpen();
@@ -8914,9 +8923,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var fb = run.fb, quick = run.mode === "quick";
     var h = '<section class="fb ' + RATING[fb.pts].cls + '" aria-live="polite">' + '<div class="fb-art">' + sceneArtHTML(sc) + "</div>" + '<h3>' + (run.timedOut ? "Time's up!" : fb.capped ? "Best move, but you used a hint." : headFor(fb.pts, sc.id)) + "</h3>";
     if (run.timedOut) h += "<p>The client waited too long. At this level, no answer counts as a risky move.</p>";
-    h += '<p class="note-line">' + fb.pts + " of 3 points" + (fb.gainXp > 0 ? ", +<span data-count='" + fb.gainXp + "'>" + fb.gainXp + "</span> XP" + (fb.halved || xpPer(sc.id) < XP_PER_POINT ? " (half XP)" : "") : (fb.pts === 3 ? ", already counted before" : "")) + "</p>";
+    h += '<p class="note-line">' + fb.pts + " of 3 points" + (fb.gainXp > 0 ? ", +" + fb.gainXp + " XP" + (fb.halved || xpPer(sc.id) < XP_PER_POINT ? " (half XP)" : "") : (fb.pts === 3 ? ", already counted before" : "")) + "</p>";
     if (fb.capped) h += '<p class="note-line">You used a hint, so this one was capped at 2 points.</p>';
-    if (fb.combo) h += '<p class="note-line"><span class="combo">Combo x' + fb.combo + "</span> " + fb.combo + " best moves in a row. Keep it going!</p>";
+    if (fb.combo) h += '<p class="note-line"><span class="combo">Combo x' + fb.combo + "</span> " + fb.combo + " best moves in a row without hints. Keep it going!</p>";
     if (run.ended) h += '<p class="note-line">That\'s two risky moves. ' + firstName(run.client) + " ends the shift here.</p>";
     if (fb.rankUp) h += '<p class="note-line">Rank up: you are now a ' + fb.rankUp + ".</p>";
     if (fb.newly.length) h += '<p class="note-line">Goal complete: ' + fb.newly.join(", ") + ".</p>";
@@ -9056,10 +9065,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function callsHTML() {
     var h = '<div class="play-top"><button type="button" class="btn small ghost" data-act="home">Back to map</button><span class="crumb">Mock calls</span></div>';
     h += '<header class="masthead"><h1><span class="bullet"></span>Mock calls</h1><p>Practice real phone calls, one turn at a time. The prospect talks, you pick your reply, and they react. No timer, free hints.</p></header>';
+    /* All mock calls sit in Step up lines, so say that first instead of showing a list of locks. */
+    if (!callsOpen()) h += '<p class="card dim">All mock calls are in Step up lines. They open after the basics.</p>' + stepGateHTML();
     h += '<ul class="call-list">' + callScenes().map(function (s) {
       var c = s.client, ok = unlocked(c), best = state.best[s.id];
+      var why = c.line && !lineUnlocked(c.line) ? "opens with Step up" : "get 100% with a Level " + prevLevel(c) + " client in its line";
       return '<li class="card"><div><p class="eyebrow">' + c.biz + " · Level " + c.level + " " + LEVEL_NAMES[c.level] + '</p><p class="s-name">' + s.title + '</p><p class="g-hint">' + s.turns.length + " turns" +
-        (best !== undefined ? " · best " + best + " of 3" : "") + (ok ? "" : " · locked: get 100% with a Level " + (c.line ? prevLevel(c) : 1) + " client in its line") + "</p></div>" +
+        (best !== undefined ? " · best " + best + " of 3" : "") + (ok ? "" : " · locked: " + why) + "</p></div>" +
         '<button type="button" class="btn small" data-act="mock" data-id="' + s.id + '"' + (ok ? "" : " disabled") + ">" + (best !== undefined ? "Call again" : "Start call") + "</button></li>";
     }).join("") + "</ul>";
     return h;
@@ -9391,7 +9403,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     for (var i = 0; i < run.scenes.length; i++) h += '<span class="seg' + (run.points[i] !== undefined ? " r" + run.points[i] : "") + '"></span>';
     h += "</div>";
     var freshKeys = Object.keys(d.fresh).map(function (id) { return appOf(find(run.scenes, id)); });
-    h += '<section class="desk-hero' + (pend.length ? "" : " idle") + '" aria-hidden="true">' + deskSceneSVG(c, freshKeys, run.idx, run.scenes.length, run.idx ? run.points[run.idx - 1] : undefined) + '<span class="d-clock mono">' + clockText(d.clock) + "</span></section>";
+    h += '<section class="desk-hero' + (pend.length ? "" : " idle") + '" aria-hidden="true">' + deskSceneSVG(c, freshKeys, run.idx, run.scenes.length, run.idx ? run.points[run.idx - 1] : undefined, run.points) + '<span class="d-clock mono">' + clockText(d.clock) + "</span></section>";
     if (d.spotNow) {
       var ss = find(run.scenes, d.spotNow);
       h += '<div class="spot-ban" role="status"><span class="ring" aria-hidden="true"></span><span><b>New message:</b> ' + first + " sent something on " + APPS[appOf(ss)].name + ". Is it more urgent than your other tasks?</span></div>";
@@ -9476,7 +9488,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
      the client is on a call card at the side, with a plant, a mug and a PC tower. */
   var MOOD_TXT = { 3: "Happy", 2: "Okay", 1: "Unsure", 0: "Worried" };
   var MOOD_COL = { 3: "#10b981", 2: "#10b981", 1: "#d97706", 0: "#ef4444" };
-  function deskSceneSVG(c, freshKeys, doneN, total, mood) {
+  function deskSceneSVG(c, freshKeys, doneN, total, mood, pts) {
     var hair = "var(--va-hair)", skin = "#e8b48f", shirt = "#2563eb";
     var h = '<svg class="scene" viewBox="0 0 360 184" preserveAspectRatio="xMidYMax meet" aria-hidden="true">';
     /* Room: a soft wall, a lighter wall panel behind the screen, and the desk surface along the bottom. */
@@ -9486,13 +9498,16 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     h += '<rect x="168" y="40" width="140" height="96" rx="9" fill="#cbd5e1"/><rect x="171" y="43" width="134" height="90" rx="7" fill="#e8edf3"/><rect x="176" y="48" width="124" height="80" rx="3" fill="#ffffff"/>';
     h += '<rect x="176" y="48" width="124" height="11" fill="var(' + c.color + ')"/><circle cx="182" cy="53.5" r="1.8" fill="#fff" opacity=".85"/><circle cx="188" cy="53.5" r="1.8" fill="#fff" opacity=".6"/>';
     h += '<path d="M230 136 h16 l3 26 h-22 Z" fill="#c7d0da"/><rect x="214" y="160" width="48" height="5" rx="2.5" fill="#b4bec9"/>';
-    /* task cards on the screen: the done ones get a tick, fresh ones pop in */
+    /* task cards on the screen: done ones show their result (green tick, amber dash, red cross), fresh ones pop in */
     var rows = Math.min(total, 4);
     for (var i = 0; i < rows; i++) {
       var y = 64 + i * 15.5, done = i < doneN, fresh = !done && i - doneN < freshKeys.length, a = fresh ? APPS[freshKeys[i - doneN]] : null;
+      var p = done && pts && pts[i] !== undefined ? pts[i] : 3, cy = y + 6;
       h += '<g class="' + (fresh ? "pop" : "") + '" style="--k:' + (i - doneN) + ";transform-origin:238px " + (y + 6) + 'px">' +
-        '<rect x="181" y="' + y + '" width="114" height="12" rx="3" fill="' + (done ? "#ecfdf5" : "#f1f5f9") + '"/>' +
-        (done ? '<circle cx="188" cy="' + (y + 6) + '" r="3.8" fill="#10b981"/><path d="M186.3 ' + (y + 6) + " l1.3 1.3 2.6 -2.7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linecap=\"round\"/>"
+        '<rect x="181" y="' + y + '" width="114" height="12" rx="3" fill="' + (!done ? "#f1f5f9" : p >= 2 ? "#ecfdf5" : p === 1 ? "#fffbeb" : "#fef2f2") + '"/>' +
+        (done ? '<circle cx="188" cy="' + cy + '" r="3.8" fill="' + (p >= 2 ? "#10b981" : p === 1 ? "#f59e0b" : "#ef4444") + '"/><path d="' +
+          (p >= 2 ? "M186.3 " + cy + " l1.3 1.3 2.6 -2.7" : p === 1 ? "M186.4 " + cy + " h3.2" : "M186.6 " + (cy - 1.4) + " l2.8 2.8 M189.4 " + (cy - 1.4) + " l-2.8 2.8") +
+          '" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>'
           : '<rect x="184.5" y="' + (y + 2.5) + '" width="7" height="7" rx="2" fill="' + (a ? a.c : "#cbd5e1") + '"/>') +
         '<rect x="196" y="' + (y + 3) + '" width="' + (50 + (i * 23) % 40) + '" height="2.6" rx="1.3" fill="#94a3b8"/><rect x="196" y="' + (y + 7.5) + '" width="' + (30 + (i * 17) % 26) + '" height="2" rx="1" fill="#cbd5e1"/></g>';
     }
@@ -9814,7 +9829,8 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     var col = "var(" + (sc.who && sc.who.color || sc.client.color || "--accent") + ")", kind = artKind(sc);
     var settled = run.picked !== null || (sc.kind === "call" && run.turn > 0) || (sc.kind === "order" && run.sel.length > 0) || (sc.kind === "spot" && Object.keys(run.spots).length > 0);
     var react = run.picked !== null && run.fb ? outcomeSVG(kind, run.fb.pts) : sc.kind === "call" && run.callPicks[run.turn - 1] ? REACT[run.callPicks[run.turn - 1].r] : "";
-    return '<div class="task-art art-' + kind + (settled ? " settled" : "") + '" aria-hidden="true"><svg viewBox="0 0 360 140" preserveAspectRatio="xMidYMid meet">' + ART[kind](sc, col) + (react || "") + "</svg></div>";
+    var bad = run.picked !== null && run.fb && run.fb.pts < 2;
+    return '<div class="task-art art-' + kind + (settled ? " settled" : "") + (bad ? " out-bad" : "") + '" aria-hidden="true"><svg viewBox="0 0 360 140" preserveAspectRatio="xMidYMid meet">' + ART[kind](sc, col) + (react || "") + "</svg></div>";
   }
 
   /* ---------- Tap-to-explain words ----------
@@ -10885,7 +10901,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   var MODES = [
     { act: "daily", xp: 0, title: "Daily Ticket", text: "Same 5 tasks for everyone today. Share your score.", status: function () { var dy = state.modes.daily; return dy.k === ymd(new Date()) ? "Done today: " + dy.score + "/" + DAILY_TASKS * 3 + " " + dy.marks : "New set today"; } },
     { act: "topics", xp: 0, title: "Practice Loop", text: "Pick one skill and practice just that.", status: function () { return "No timer, free hints"; } },
-    { act: "calls", xp: 40, title: "Mock Call", text: "Practice real phone calls, turn by turn.", status: function () { return callScenes().length + " calls to practice"; } },
+    { act: "calls", xp: 40, title: "Mock Call", text: "Practice real phone calls, turn by turn.", status: function () { return callsOpen() ? callScenes().length + " calls to practice" : "Opens with Step up lines"; } },
     { act: "build", xp: 40, title: "Write it yourself", text: "Build a clear reply from parts.", status: function () { return "4 messages"; } },
     { act: "sprint", xp: 100, title: "Express", text: "As many tasks as you can in 3 minutes.", status: function () { return state.modes.sprintBest ? "Your best: " + state.modes.sprintBest + " pts" : "Set your first score"; } },
     { act: "inbox", xp: 100, title: "Inbox Zero", text: "Sort 10 messages: reply, ask, escalate or archive.", status: function () { return state.modes.inboxBest ? "Your best: " + state.modes.inboxBest + "/30" : "Set your first score"; } },
@@ -10895,7 +10911,9 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     { act: "duo-setup", xp: 180, title: "Duo Ride", text: "Two players, one device. Compare answers.", status: function () { return state.modes.duoGames ? state.modes.duoGames + plural(state.modes.duoGames, " game", " games") + " played" : "Bring a study buddy"; } },
     { act: "boss", xp: 280, title: "Boss Day", text: "A hard weekly shift with a surprise. Win a badge.", status: function () { return state.modes.bossK === weekKey() ? "This week: " + state.modes.bossBest + "%" : "New boss this week"; } }
   ];
+  var HUB_LINKS = { daily: "Daily Ticket", sprint: "3-minute Express", "duo-setup": "Duo Ride with a friend" }; /* hub "Also:" links, shown once open */
   function openModes() { var xp = totalXp(); return MODES.filter(function (m) { return xp >= m.xp; }); }
+  function callsOpen() { return callScenes().some(function (s) { return unlocked(s.client); }); }
   function modeTile(m) {
     return '<button type="button" class="mode" data-act="' + m.act + '"><span class="m-title">' + m.title + '</span><span class="m-text">' + m.text + '</span><span class="m-status">' + m.status() + "</span></button>";
   }
@@ -10905,10 +10923,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (state.modesSeen < 0) { state.modesSeen = open.length; saveAll(); return ""; }
     if (open.length <= state.modesSeen) return "";
     var fresh = open.slice(state.modesSeen);
+    /* "Try" offers the first new mode the player can play now (Mock Call waits for Step up). */
+    var tryM = fresh.filter(function (m) { return m.act !== "calls" || callsOpen(); })[0] || fresh[0];
     return '<div class="unlock-pop" role="dialog" aria-modal="true" aria-labelledby="up-title"><div class="up-card">' +
       '<p class="eyebrow">New ways to play</p><h2 id="up-title">' + (fresh.length === 1 ? "A new mode is open!" : fresh.length + " new modes are open!") + "</h2>" +
       '<ul class="up-list">' + fresh.map(function (m) { return "<li><strong>" + m.title + "</strong><span>" + m.text + "</span></li>"; }).join("") + "</ul>" +
-      '<div class="row-btns"><button type="button" class="btn" data-act="up-try" data-m="' + fresh[0].act + '">Try ' + fresh[0].title + '</button><button type="button" class="btn ghost" data-act="up-close">Later</button></div></div></div>';
+      '<div class="row-btns"><button type="button" class="btn" data-act="up-try" data-m="' + tryM.act + '">Try ' + tryM.title + '</button><button type="button" class="btn ghost" data-act="up-close">Later</button></div></div></div>';
   }
   function modesHTML() {
     var open = openModes(), xp = totalXp();
