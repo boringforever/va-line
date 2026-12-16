@@ -7916,7 +7916,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   }
   function stepOpen() {
     if (state.stepUp) return true;
-    var played = Object.keys(state.runs).some(function (id) { var c = find(CLIENTS, id); return c && c.line && c.line.tier === "step"; });
+    var played = Object.keys(state.runs).some(function (id) { var c = find(CLIENTS, id); return c && c.line && c.line.tier === "step" && !previewClient(c); });
     if (played || coreDone() >= CORE_LESSONS.length || rankIndex(totalXp()) >= trustedIx() || state.bestStreak >= STEP_STREAK || starStepDone()) state.stepUp = true;
     return state.stepUp;
   }
@@ -7948,7 +7948,12 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     return !p || levelPassed(c.line, p) || !!state.runs[c.id];
   }
   function levelLockText(c) { return "Get 100% with a Level " + prevLevel(c) + " client in this line to open it."; }
-  function unlocked(c) { return (!c.line || lineUnlocked(c.line)) && levelOpen(c); }
+  /* Preview lines (owner's choice, Dec 2026): Medical Admin's Level 1 clients are open before Step up, as a taste of
+     specialist work. Its higher levels still wait for Step up. Playing a preview client does not open Step up. */
+  var PREVIEW_LINES = ["medical"];
+  function linePreview(l) { return !!l && PREVIEW_LINES.indexOf(l.id) > -1; }
+  function previewClient(c) { return !!c.line && linePreview(c.line) && prevLevel(c) === 0; }
+  function unlocked(c) { return (!c.line || lineUnlocked(c.line) || previewClient(c)) && levelOpen(c); }
 
   /* Gentle start (Dec 2026 audit): the map opens in stages. First the route and the first client (FIRST_CLIENT, Level 1
      Customer Support). Daily goals and the streak after the first client shift, the Field Guide card at 40 XP or after a
@@ -8578,7 +8583,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     c.scenes.forEach(function (s) { earned += (state.best[s.id] || 0) * XP_PER_POINT; });
     var cls = "station" + (ok ? "" : " locked") + (rec && rec.stars === 3 ? " full" : "");
     var status;
-    if (!ok) status = "<span>Locked. " + (lineUnlocked(c.line) ? levelLockText(c) : "This line is locked.") + "</span>";
+    if (!ok) status = "<span>Locked. " + (lineUnlocked(c.line) ? levelLockText(c) : c.line.tier === "step" ? "Opens with Step up." : "This line is locked.") + "</span>";
     else if (!rec) status = "<span>Not visited yet</span>";
     else status = stars(rec.stars) + '<span class="mono">Best ' + rec.pct + "%</span>";
     var btn;
@@ -8645,11 +8650,11 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     var xp = totalXp(), ri = rankIndex(xp);
     var vl = find(LINES, viewLine) || LINES[0];
     var hereId = "";
-    if (lineUnlocked(vl)) {
+    if (lineUnlocked(vl) || linePreview(vl)) {
       vl.clients.forEach(function (c) {
         if (!hereId && unlocked(c) && !(state.runs[c.id] && state.runs[c.id].stars === 3)) hereId = c.id;
       });
-      if (!hereId) hereId = vl.clients[vl.clients.length - 1].id;
+      if (!hereId) hereId = lineUnlocked(vl) ? vl.clients[vl.clients.length - 1].id : "";
     }
     homeHere = { line: vl.id, id: hereId };
     var h = '<header class="masthead"><h1><span class="bullet"></span>Your route map</h1>' +
@@ -8684,11 +8689,15 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       LINES.map(function (l, li) {
         var ok = lineUnlocked(l), on = l.id === vl.id;
         var lbl = (li === 0 || LINES[li - 1].tier !== l.tier) ? '<span class="tier-lbl">' + TIER_INFO[l.tier].name + "</span>" : "";
-        return lbl + '<button type="button" class="chip tab ' + (ok ? "open" : "soon") + (on ? " active" : "") + '" style="--c: var(' + l.color + ')" data-act="line" data-id="' + l.id + '" aria-pressed="' + on + '"><span class="dot"></span>' + l.name + (ok ? "" : " <small>" + (l.tier === "step" && !stepOpen() ? "locked" : "at " + l.minXp + " XP") + "</small>") + "</button>";
+        var pv = !ok && linePreview(l);
+        return lbl + '<button type="button" class="chip tab ' + (ok || pv ? "open" : "soon") + (on ? " active" : "") + '" style="--c: var(' + l.color + ')" data-act="line" data-id="' + l.id + '" aria-pressed="' + on + '"><span class="dot"></span>' + l.name + (ok ? "" : " <small>" + (pv ? "Level 1 open" : l.tier === "step" && !stepOpen() ? "locked" : "at " + l.minXp + " XP") + "</small>") + "</button>";
       }).join("") +
       OTHER_LINES.map(function (l) { return '<span class="chip soon" style="--c: var(' + l.c + ')"><span class="dot"></span>' + l.name + " <small>soon</small></span>"; }).join("") +
       "</div></section>";
-    if (!lineUnlocked(vl)) {
+    if (!lineUnlocked(vl) && linePreview(vl)) {
+      h += "<section id=\"line-route\">" + lineHeading(vl, " Level 1 is open now, as a taste of specialist work. The other levels open with Step up.") + '<ul class="route" style="--line: var(' + vl.color + ')">' +
+        vl.clients.map(function (c) { return stationHTML(c, c.id === hereId, xp); }).join("") + "</ul>" + stepGateHTML() + "</section>";
+    } else if (!lineUnlocked(vl)) {
       h += "<section id=\"line-route\">" + (vl.tier === "step" && !stepOpen() ? lineHeading(vl) + stepGateHTML() : lineHeading(vl, " Get 100% with a client to open the next level.")) + "</section>";
     } else {
       h += "<section id=\"line-route\">" + lineHeading(vl, " Get 100% with a client to open the next level.") + '<ul class="route" style="--line: var(' + vl.color + ')">' +
@@ -8818,7 +8827,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
         '<ul class="w-tiles" aria-label="' + info.name + ' lines">' + LINES.map(function (l, i) {
           if (l.tier !== tier) return "";
           return '<li class="w-tile' + (locked ? " locked" : "") + '" style="--c: var(' + l.color + "); --i: " + i + '">' + lineIcon(l.id, "w-ic") + '<span class="nm">' + l.name.replace(/ Line$/, "") +
-            '</span><span class="ct mono">' + l.clients.length + " clients</span></li>";
+            '</span><span class="ct mono">' + (locked && linePreview(l) ? "Level 1 open" : l.clients.length + " clients") + "</span></li>";
         }).join("") +
         (tier === "step" && soonTile ? '<li class="w-tile soon" style="--i: ' + LINES.length + '"><span class="nm">+' + OTHER_LINES.length + ' more lines</span><span class="ct">Coming soon</span></li>' : "") +
         "</ul></div>";
@@ -9164,6 +9173,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       "<h2>" + head + "</h2><p>" + msg + "</p>" +
       (r.halfXp ? '<p class="xp-cut">Half XP on this shift because of extra time. ' + (r.slowLeft ? "Your next " + (r.slowLeft > 1 ? r.slowLeft + " shifts also get" : "shift also gets") + " half XP." : "Your next shift is back to full XP.") + "</p>" : "") +
       (r.opened ? '<p class="lvl-open">Perfect shift! Level ' + r.opened + " " + LEVEL_NAMES[r.opened] + " clients are now open in this line.</p>" :
+        r.nextLevel && !lineUnlocked(c.line) ? '<p class="lvl-next">The other levels in this line open with Step up.</p>' :
         r.nextLevel && !run.ended ? '<p class="lvl-next">Get 100% with any Level ' + c.level + " client in this line to open Level " + r.nextLevel + ".</p>" : "") +
       (run.rankUp ? '<div class="rank-card"><span class="eyebrow">Rank up</span><p class="rc-name">' + run.rankUp + '</p><p>Share it with a friend who is learning too.</p></div>' : "") +
       '<div class="rv-card"><p class="eyebrow">' + first + ' left a review</p><p class="rv-text">“' + r.review + '”</p>' +
@@ -10102,7 +10112,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       { title: "The kinds of VA work", body:
         "<p>Most VAs start with general tasks, then choose an area they like (a niche). VA Line has a line for each. Start with these:</p><ul class=\"st-list\">" +
         LINES.filter(function (l) { return l.tier === "start"; }).map(function (l) { return '<li style="--c: var(' + l.color + ')"><strong>' + l.name.replace(/ Line$/, "") + ":</strong> " + l.blurb + "</li>"; }).join("") +
-        "</ul><p class=\"dim\">" + LINES.filter(function (l) { return l.tier === "step"; }).length + " specialist lines, like Executive Assistant and Medical Admin, open after the basics. Bookkeeping and real estate support are coming later.</p>" },
+        "</ul><p class=\"dim\">" + LINES.filter(function (l) { return l.tier === "step"; }).length + " specialist lines, like Executive Assistant and Operations, open after the basics. You can try Medical Admin's Level 1 clients now. Bookkeeping and real estate support are coming later.</p>" },
       { title: "Skills clients look for", body:
         '<ul class="st-list plain"><li><strong>Clear communication.</strong> Short updates, and a real time instead of "soon".</li>' +
         "<li><strong>Organization.</strong> Nothing gets lost: emails, files, dates.</li>" +
