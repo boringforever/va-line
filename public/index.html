@@ -687,6 +687,35 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
 .fixes .miss { --rc: var(--r-poor); --rb: var(--r-poor-bg); }
 .fixes .false { --rc: var(--r-weak); --rb: var(--r-weak-bg); }
 .why-box { padding: 12px 14px; border-radius: 10px; background: var(--panel-2); }
+.bdg-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 10px; }
+.bdg-list li { display: flex; align-items: center; gap: 10px; }
+.bdg { flex: none; min-width: 64px; text-align: center; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; border-radius: 999px; padding: 3px 10px; }
+.bdg.b0 { background: #a0602d; }
+.bdg.b1 { background: #6b7785; }
+.bdg.b2 { background: #b8860b; }
+.bdg-next { margin-top: 8px; }
+.back-line { padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border-left: 4px solid var(--accent); }
+.code-box { width: 100%; margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; background: var(--panel); color: var(--fg); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; word-break: break-all; resize: vertical; }
+/* Type the total: an invoice table and one number box */
+.inv { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 12px 14px; }
+.inv table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 6px; }
+.inv th { text-align: left; font-size: 0.78rem; color: var(--muted); font-weight: 700; padding: 4px 6px 6px 0; }
+.inv td { padding: 7px 6px 7px 0; border-top: 1px solid var(--edge); vertical-align: top; }
+.inv td.mono, .inv th:not(:first-child) { text-align: right; white-space: nowrap; }
+.inv tr.cut td { text-decoration: line-through; color: var(--muted); }
+.inv-why { display: block; text-decoration: none; font-size: 0.82rem; color: var(--r-poor); margin-top: 2px; }
+.inv tr.cut .inv-why { text-decoration: none; display: inline-block; }
+.inv-adj { margin-top: 8px; font-size: 0.9rem; color: var(--muted); }
+.inv-total { margin-top: 8px; display: flex; justify-content: space-between; font-weight: 700; border-top: 2px solid var(--edge); padding-top: 8px; }
+.tot-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.tot-row label { font-weight: 700; }
+.tot-box { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 2px solid var(--edge); border-radius: 12px; padding: 6px 12px; }
+.tot-box:focus-within { border-color: var(--accent); }
+.tot-box input { width: 7.5em; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1.15rem; font-weight: 700; outline: none; }
+.tot-you { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.tot-you.r3, .tot-you.r2 { background: var(--r-best-bg); }
+.tot-you.r1 { background: var(--r-weak-bg); }
+.tot-you.r0 { background: var(--r-poor-bg); }
 
 /* Feedback extras */
 .combo { display: inline-block; font-family: var(--font-display); font-weight: 800; padding: 1px 10px; border-radius: 99px; background: var(--star); color: #2a1a00; margin-right: 4px; }
@@ -1005,7 +1034,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   var XP_PER_POINT = 10;
   /* Quick daily tasks (ROUTINE) and the tasks made for Ways to play modes (Inbox Zero, Write it yourself, Fix the SOP,
      Week story, Job interview) give half XP (owner's request, Dec 2026), so ranks come mainly from client shifts. */
-  var QUICK_XP_PER_POINT = 5, routineIds = null, MODE_IDS = /^(fix-|inbox-|bld-|story-|job-|upset-)/;
+  var QUICK_XP_PER_POINT = 5, routineIds = null, MODE_IDS = /^(fix-|inbox-|bld-|story-|job-|upset-|back-)/;
   function xpPer(id) {
     if (!routineIds) { routineIds = {}; ROUTINE.scenes.forEach(function (s) { routineIds[s.id] = 1; }); }
     return routineIds[id] || MODE_IDS.test(id) ? QUICK_XP_PER_POINT : XP_PER_POINT;
@@ -7709,13 +7738,296 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     }
   ]);
 
+  /* Intake and insurance clients (Dec 2026 audit): two Medical Admin clients for patient intake and two Medical Billing
+     clients for insurance checks. Made-up practices, written in our own words. */
+  CLIENTS = CLIENTS.concat([
+    {
+      id: "linden", name: "Dr. Mira Castellanos", biz: "Linden Street Women's Health", kind: "Women's health clinic", level: 2, minXp: 90,
+      color: "--l-medical", initials: "MC",
+      blurb: "New-patient forms with gaps, a caller asking about her mother, a name that doesn't match and a new patient set-up.",
+      scenes: [
+        {
+          id: "lw-1", type: "Judgment call", title: "The half-done intake form", tags: ["intake"], lesson: "medical",
+          msg: "(A new patient's online intake form arrives. Her visit is tomorrow at 9am.)",
+          notes: ["The form is missing her medicines and her allergies.", "Everything else is filled in.", "Clinic rule: intake must be complete before the visit, or the visit starts late."],
+          options: [
+            { t: "Message her today through the portal, ask for the two missing parts, and note it for the front desk.", r: 3,
+               why: "She has a day to answer, the form is complete in time, and the front desk knows what to check." },
+            { t: "Leave it for the front desk, so she can fill in the missing parts when she arrives tomorrow morning.", r: 2,
+               why: "It works, but her visit may start late. A message today is faster." },
+            { t: "Cancel and rebook her visit for next week, so she has more time to finish the form.", r: 1,
+               why: "She wants tomorrow's visit. Two missing answers are easy to get, so a new date isn't needed." },
+            { t: "Write “none” in both boxes, since she would surely have listed them if she took any medicines at all.", r: 0,
+               why: "Never guess medical details. A wrong “none” for allergies could hurt her." }
+          ],
+          tip: "Check new forms the day before the visit, and ask for anything missing right away."
+        },
+        {
+          id: "lw-2", type: "Patient message", title: "“Read me my mother's form”", tags: ["intake", "records"], lesson: "privacy",
+          msg: "(A caller says: “I'm Ana's daughter. Can you read me what my mother wrote on her intake form? I want to check it.”)",
+          notes: ["Ana's file has no form that lets her daughter see her records.", "Ana can call herself or check the form in the portal.", "Clinic rule: share health details only with people the patient named in writing."],
+          options: [
+            { t: "Say kindly that you can't share it, and that Ana can name her in writing or check the form herself.", r: 3,
+               why: "You protected Ana's privacy and gave her daughter two clear ways forward." },
+            { t: "Say you can't share it, and offer to ask Ana to call the clinic back when she is free.", r: 2,
+               why: "Safe and kind. Telling her about the written permission would help more next time." },
+            { t: "Tell her you can't help with that, and end the call politely so the phone line stays free.", r: 1,
+               why: "Safe, but she leaves with no idea what to do. Give her the next step." },
+            { t: "Read it to her, since she is family and only wants to check that her mother's answers are all correct.", r: 0,
+               why: "Being family isn't permission. Health details go only to people the patient named in writing." }
+          ],
+          tip: "Before you share health details, check who the patient named in writing. Then offer a next step."
+        },
+        {
+          id: "lw-3", type: "Judgment call", title: "The name doesn't match", tags: ["intake", "insurance"], lesson: "medical",
+          msg: "(Checking a new patient, you see her intake form says Maria Lopez Reyes, but her insurance card says Maria L. Reyes.)",
+          notes: ["Her date of birth and member ID match the card.", "Insurance claims use the name on the card.", "She is coming in on Thursday."],
+          options: [
+            { t: "Enter her name as on the card for insurance, and note to ask at check-in what she likes to be called.", r: 3,
+               why: "Claims match the card, and she still gets called by the name she likes. Both are respected." },
+            { t: "Message her to ask which name is right, and wait for her answer before you enter anything in the system.", r: 2,
+               why: "Careful, but the card already tells you the insurance name. Ask only about what she likes to be called." },
+            { t: "Enter the longer name from her form, since she wrote it herself and it's more complete.", r: 1,
+               why: "A name that doesn't match the card can get claims sent back. Use the card for insurance." },
+            { t: "Make a second patient file for the card name, so both versions are kept in the system.", r: 0,
+               why: "Two files for one person split her records. That's a safety risk." }
+          ],
+          tip: "Use the insurance card name for billing. Note the name the patient likes for the front desk."
+        },
+        {
+          id: "lw-4", kind: "order", type: "Put in order", title: "A new patient, start to finish", tags: ["intake"], lesson: "medical",
+          msg: "Can you set up the new patient who just booked online?",
+          notes: ["She booked for next Tuesday", "The clinic sends forms through the patient portal"],
+          steps: [
+            "Check she isn't already in the system",
+            "Create her patient file",
+            "Send the intake forms through the portal",
+            "Check the forms when they come back",
+            "Check her insurance before the visit"
+          ],
+          why: "Search first, so you don't make a second file. Forms go out early, and insurance is checked once you have the details.",
+          tip: "Search, create, send forms, check forms, check insurance."
+        }
+      ]
+    },
+    {
+      id: "cedarsleep", name: "Dr. Noah Feldman", biz: "Cedar Ridge Sleep Center", kind: "Sleep clinic", level: 3, minXp: 200,
+      color: "--l-medical", initials: "NF",
+      blurb: "A referral with gaps, a patient who wants to skip a form, a rule that changes mid-shift and an intake summary to check.",
+      scenes: [
+        {
+          id: "cr-1", type: "Judgment call", title: "The referral with gaps", tags: ["intake", "records"], lesson: "medical",
+          msg: "(A family doctor's office sends a referral for a sleep study. It has no reason for the referral and no insurance details.)",
+          notes: ["The study can't be booked without the reason.", "The referring office answers its phone during the day.", "The patient has called twice this week to ask about a date."],
+          options: [
+            { t: "Call the referring office for the reason and insurance, and tell the patient what you're waiting for.", r: 3,
+               why: "You get the facts from the right source, and the patient knows why there's no date yet." },
+            { t: "Call the referring office for the missing details, and book the patient once they arrive.", r: 2,
+               why: "Right source, but the patient has called twice. A short update stops a third call." },
+            { t: "Ask the patient to get the missing details from their own doctor and send them to you.", r: 1,
+               why: "Offices share referral details with each other. Don't make the patient do it." },
+            { t: "Book the study now with the most likely reason, and fix the referral details when the office calls back.", r: 0,
+               why: "A guessed reason can get the study denied, or done for the wrong reason." }
+          ],
+          tip: "Missing referral details come from the referring office. Keep the patient updated while you wait."
+        },
+        {
+          id: "cr-2", type: "Patient message", title: "“60 questions? Can I skip it?”", tags: ["intake", "messages"], lesson: "comm",
+          msg: "(A patient writes: “Your sleep questionnaire has 60 questions. I don't have time. Can I skip it?”)",
+          notes: ["The doctor uses the questionnaire to plan the study.", "Clinic rule: the questionnaire must be done before the study.", "Patients can save it and finish it later in the portal."],
+          options: [
+            { t: "Explain that the doctor uses it to plan his study, and that he can save it and finish it later.", r: 3,
+               why: "He learns why it matters and gets an easier way to finish. That's how forms get done." },
+            { t: "Tell him it's required before the study, and send him the link again so it's easy for him to find.", r: 2,
+               why: "Correct, but “it's required” alone can feel cold. Say why, and mention he can save it." },
+            { t: "Tell him to skip the questions he thinks don't apply to him, so it goes much faster.", r: 1,
+               why: "The doctor decides what applies, not the patient. Skipped answers can change the plan." },
+            { t: "Say yes, he can skip it, since many patients find it long and the study still goes ahead.", r: 0,
+               why: "The clinic rule says it must be done. Saying yes breaks the rule and may delay his study." }
+          ],
+          tip: "When a patient pushes back on a form, explain why it matters and make it easier to finish."
+        },
+        {
+          id: "cr-3", type: "Judgment call", title: "The form changed", tags: ["intake"], lesson: "pause",
+          msg: "New rule from today: patients must send a photo of their ID before the study. Three patients finished intake last week.",
+          notes: ["The three patients have studies this Thursday and Friday.", "Dr. Feldman posted the new rule in the team chat.", "The rule doesn't say if it covers patients who already finished intake."],
+          options: [
+            { t: "Ask Dr. Feldman if the three booked patients need an ID photo too, and be ready to message them.", r: 3,
+               why: "The rule's reach is unclear, so you ask one quick question. Being ready means no time is lost." },
+            { t: "Message all three patients right now to send an ID photo, just to be safe, before anyone asks you to.", r: 2,
+               why: "Quick, but it may give three patients work they don't need. Check the rule first." },
+            { t: "Wait and see if anyone at the front desk asks about it when the patients arrive.", r: 1,
+               why: "Waiting leaves no time to fix it if they do need the ID." },
+            { t: "Cancel the three studies until each patient has sent a photo of their ID.", r: 0,
+               why: "Cancelling is a big step that isn't yours to take, and the rule may not even cover them." }
+          ],
+          tip: "When a rule changes, ask who it covers before you act on people who were already done."
+        },
+        {
+          id: "cr-4", kind: "spot", type: "Spot the mistakes", title: "Check the intake summary", tags: ["intake", "records"], lesson: "medical",
+          msg: "Can you check this intake summary before it goes in the patient's file?",
+          notes: ["Patient: Daniel Price, born March 3, 1971", "Form answers: snores loudly, wakes up tired, takes blood pressure medicine", "Allergies on the form: penicillin"],
+          draft: [
+            { t: "Patient: Daniel Price, born March 3, 1971." },
+            { t: "Main concern: loud snoring and waking up tired." },
+            { t: "Medicines: none.", bad: true, fix: "The form says he takes blood pressure medicine. Copy it exactly." },
+            { t: "Allergies: none known.", bad: true, fix: "The form lists penicillin. A missing allergy is a safety risk." },
+            { t: "Ready for the doctor to review." }
+          ],
+          why: "A summary must match the form on medicines and allergies. The doctor relies on it.",
+          tip: "Check medicines and allergies twice. They matter most for safety."
+        }
+      ]
+    },
+    {
+      id: "oakmont", name: "Rachel Kim", biz: "Oakmont Children's Therapy", kind: "Children's therapy clinic", level: 1, minXp: 0,
+      color: "--l-rcm", initials: "RK",
+      blurb: "Insurance checks for new families, a visit limit, a plan that changed and a step-by-step check.",
+      scenes: [
+        {
+          id: "oc-1", type: "Judgment call", title: "Check before the first visit", tags: ["rcm-verify"], lesson: "rcm-insurance",
+          msg: "Can you check insurance for the Nguyen family before Lily's first visit on Wednesday?",
+          notes: ["The parent sent a photo of the insurance card.", "You can check plans in the insurance company's online portal.", "Clinic rule: check insurance at least 2 days before a first visit."],
+          options: [
+            { t: "Check the plan in the portal today, note what it covers for therapy, and save it in Lily's file.", r: 3,
+               why: "You followed the 2-day rule, and the result is saved where everyone can see it." },
+            { t: "Check the plan in the portal on Wednesday morning, right before Lily's first visit starts.", r: 2,
+               why: "Wednesday is too late for the rule. If there's a problem, there's no time to fix it." },
+            { t: "Ask the parent to call their insurance company and then tell you what the plan covers for therapy.", r: 1,
+               why: "You can check it yourself in the portal. Don't hand your task to the parent." },
+            { t: "Skip the check, since the parent already sent a photo of a card that looks valid.", r: 0,
+               why: "A card can look fine and still be inactive. Always check the plan itself." }
+          ],
+          tip: "Check insurance early, and save what you found in the patient's file."
+        },
+        {
+          id: "oc-2", type: "Judgment call", title: "The visit limit", tags: ["rcm-verify"], lesson: "rcm-insurance",
+          msg: "(The portal shows Lily's plan covers 20 therapy visits a year. She has used 18.)",
+          notes: ["Lily has weekly visits booked for the next 6 weeks.", "Rachel talks to families about costs.", "Visits after the limit are not paid by insurance."],
+          options: [
+            { t: "Tell Rachel that only 2 covered visits are left, so she can talk to the family about the rest.", r: 3,
+               why: "Rachel can plan with the family before any surprise bill. Cost talks are her job." },
+            { t: "Write the visit count in Lily's file, and check the plan again before each of her next visits.", r: 2,
+               why: "Good record, but the problem comes in 2 weeks. Tell Rachel now." },
+            { t: "Tell the family yourself that they will have to pay for 4 of the visits.", r: 1,
+               why: "Cost talks are Rachel's job here. Your part is to tell her what you found." },
+            { t: "Keep all the visits as booked, since the clinic can bill insurance anyway and see what happens.", r: 0,
+               why: "Insurance won't pay after the limit, so the family gets a surprise bill later." }
+          ],
+          tip: "When a plan limit is close, tell the person who talks to families about costs."
+        },
+        {
+          id: "oc-3", type: "Patient message", title: "“We have new insurance”", tags: ["rcm-verify"], lesson: "rcm-insurance",
+          msg: "(A parent writes: “We changed jobs, so we have new insurance from this month. Do you need anything?”)",
+          notes: ["Her son Theo has a visit on Friday.", "The old plan is still in his file."],
+          options: [
+            { t: "Thank her, ask for a photo of the new card, and check the new plan before Friday.", r: 3,
+               why: "You get the new details early and can check them before the visit. Friday then runs smoothly." },
+            { t: "Thank her, and ask her to bring the new card with her to Theo's next visit on Friday.", r: 2,
+               why: "Friday is too late to check. If the plan has a problem, there's no time to fix it." },
+            { t: "Tell her nothing is needed, since a plan is already saved in his file.", r: 1,
+               why: "The old plan has ended. Bills sent to it will come back unpaid." },
+            { t: "Delete the old plan from his file right away, before the new details arrive.", r: 0,
+               why: "Past visits were billed to the old plan, so keep it. Add the new plan next to it." }
+          ],
+          tip: "When insurance changes, get the new card early, check it, and keep the old plan on file."
+        },
+        {
+          id: "oc-4", kind: "order", type: "Put in order", title: "An insurance check, step by step", tags: ["rcm-verify"], lesson: "rcm-insurance",
+          msg: "Can you check insurance for tomorrow's new patients?",
+          notes: ["There are 3 new patients tomorrow", "Card photos are in each patient's file"],
+          steps: [
+            "Open the patient's file and the card photo",
+            "Look up the plan in the insurance portal",
+            "Check the plan is active on the visit date",
+            "Note what it covers and any limits",
+            "Save the result in the patient's file"
+          ],
+          why: "Find the plan, check it's active on the visit date, then note the details. Saving it means nobody checks twice.",
+          tip: "File, portal, active date, coverage, save."
+        }
+      ]
+    },
+    {
+      id: "ashford", name: "Dr. Leo Brandt", biz: "Ashford Family Chiropractic", kind: "Chiropractor's office", level: 2, minXp: 90,
+      color: "--l-rcm", initials: "LB",
+      blurb: "A deductible question, an authorization running out, a patient with two plans and a caller asking about price.",
+      scenes: [
+        {
+          id: "af-1", type: "Patient message", title: "“Why do I owe money?”", tags: ["rcm-verify", "rcm-posting"], lesson: "rcm-insurance",
+          msg: "(A patient writes: “My insurance is active. Why did I get a bill for $85?”)",
+          notes: ["His plan has a $500 deductible. He has paid $215 of it this year.", "The insurance paid $0 and put the visit toward his deductible.", "You are allowed to explain bills to patients."],
+          options: [
+            { t: "Explain that his plan has a $500 deductible, he has paid $215, and this visit counts toward it.", r: 3,
+               why: "He gets the reason with his own numbers, so the bill makes sense to him." },
+            { t: "Tell him the bill is correct, and that his insurance put this visit toward his deductible.", r: 2,
+               why: "True, but “deductible” alone may confuse him. Use his numbers." },
+            { t: "Tell him to call his insurance company, since they decided how much he has to pay.", r: 1,
+               why: "You have the facts and you're allowed to explain bills. Help him yourself." },
+            { t: "Tell him the bill must be a mistake, and promise that you'll take the $85 off his account today.", r: 0,
+               why: "The bill is right. Taking it off loses the clinic money." }
+          ],
+          tip: "Explain a bill with the patient's own numbers: the deductible, what's paid, and what's left."
+        },
+        {
+          id: "af-2", type: "Judgment call", title: "The authorization runs out", tags: ["rcm-verify", "rcm-charges"], lesson: "rcm-insurance",
+          msg: "(Checking Friday's visits, you see Mrs. Patel's plan approved 12 visits. Friday is visit 13.)",
+          notes: ["Her plan needs an authorization for every 12 visits.", "A request for more visits takes 1 to 3 days.", "Dr. Brandt writes the notes the insurance needs."],
+          options: [
+            { t: "Ask Dr. Brandt for his latest notes today, and send the request for more visits right away.", r: 3,
+               why: "Fresh notes give the request the best chance, and sending today leaves time before Friday." },
+            { t: "Send the request for more visits today, using the notes from her first authorization request.", r: 2,
+               why: "Quick, but old notes may not show why she still needs care. Ask for the latest ones." },
+            { t: "Move her visit to next week, so there is more time to finish the paperwork first.", r: 1,
+               why: "Moving her visit may not be needed. The request can be done before Friday." },
+            { t: "See her on Friday as planned, and ask for the authorization after the visit.", r: 0,
+               why: "A visit without authorization usually isn't paid. Asking afterwards rarely works." }
+          ],
+          tip: "Count the visits left on an authorization, and ask for more before they run out."
+        },
+        {
+          id: "af-3", type: "Judgment call", title: "Two insurance plans", tags: ["rcm-verify", "rcm-claims"], lesson: "rcm-claims",
+          msg: "(A new patient lists two plans: one from her job and one from her husband's job.)",
+          notes: ["Clinic rule: the plan from the patient's own job is billed first.", "The second plan may pay part of what's left.", "Both plans are active."],
+          options: [
+            { t: "Set her own job's plan as the first plan and her husband's as the second, and note why.", r: 3,
+               why: "You used the rule, and the note tells anyone later why the order is set this way." },
+            { t: "Set up both plans, and ask Dr. Brandt which one of the two should be billed first.", r: 2,
+               why: "Safe, but the rule already answers this. Use it, and save the doctor's time." },
+            { t: "Save only her own job's plan, since one plan is enough to bill each visit.", r: 1,
+               why: "The second plan may pay part of what's left. Leaving it out costs the patient money." },
+            { t: "Bill both plans for the full visit at the same time, so the clinic gets paid much faster.", r: 0,
+               why: "Billing both for the full amount gets claims denied and can look like double billing." }
+          ],
+          tip: "With two plans, follow the clinic's rule for which comes first, and save both."
+        },
+        {
+          id: "af-4", type: "Judgment call", title: "“How much will it cost?”", tags: ["rcm-verify"], lesson: "rcm-insurance",
+          msg: "(A caller asks: “I'm not a patient yet. How much is a first visit with my insurance?”)",
+          notes: ["You can check his plan if he gives you his member ID.", "The price list says a first visit is $120 without insurance.", "Clinic rule: give estimates, never promises, because the insurance decides the final amount."],
+          options: [
+            { t: "Ask for his member ID, check his plan, and give an estimate that isn't a promise.", r: 3,
+               why: "He gets a real estimate for his plan, and the clinic rule keeps it honest." },
+            { t: "Tell him a first visit is $120 without insurance, and that his insurance may lower it.", r: 2,
+               why: "True, but you could check his plan and give a much better answer." },
+            { t: "Tell him you can't say anything about cost until his insurance sends a bill.", r: 1,
+               why: "You can check his plan now. A caller with no answer may book somewhere else." },
+            { t: "Promise him the visit will cost only his $20 copay, since most plans work that way.", r: 0,
+               why: "Never promise a cost. If his plan is different, he gets an angry surprise." }
+          ],
+          tip: "Check the plan, give an estimate, and say clearly that it isn't a promise."
+        }
+      ]
+    }
+  ]);
+
   var LINES = [
     { id: "support", name: "Customer Support Line", color: "--l-support", minXp: 0,
       blurb: "Real support work for small businesses, from first replies to urgent messages.",
       clientIds: ["shop", "kiko", "taskflow", "pixel", "carebridge", "brightpath", "northwind", "lumora"] },
     { id: "medical", name: "Medical Admin Line", color: "--l-medical", minXp: 0,
       blurb: "Front-desk and back-office work for clinics: scheduling, intake, insurance and records.",
-      clientIds: ["clinic", "sunrise", "maplegrove", "navarro", "northside", "riverside"] },
+      clientIds: ["clinic", "sunrise", "maplegrove", "navarro", "linden", "northside", "cedarsleep", "riverside"] },
     { id: "dent", name: "Dental Admin Line", color: "--l-dent", minXp: 0,
       blurb: "Dental benefits, estimates, recall, emergencies and the front desk of busy dental offices.",
       clientIds: ["pearl", "dental", "willowcreek", "mori", "pierce", "shaw"] },
@@ -7733,7 +8045,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       clientIds: ["harbor", "whitfield", "evergreen", "northpeak", "ridgeway", "summit"] },
     { id: "rcm", name: "Medical Billing Line", color: "--l-rcm", minXp: 0,
       blurb: "Insurance checks, charges, claims, payments and denials: the money side of a medical practice.",
-      clientIds: ["bayside", "pinecrest", "clearwater", "riverbend", "brookside", "lakeview"] },
+      clientIds: ["bayside", "oakmont", "pinecrest", "clearwater", "ashford", "riverbend", "brookside", "lakeview"] },
     { id: "ops", name: "Operations Line", color: "--l-ops", minXp: 0,
       blurb: "SOPs, projects, people, tools and suppliers: the systems that keep a business running.",
       clientIds: ["juniper", "tandem", "marlow", "copperline", "fernwood", "altura"] },
@@ -7762,6 +8074,38 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   LINES.forEach(function (l) {
     l.clients = l.clientIds.map(function (id) { return find(CLIENTS, id); });
     l.clients.forEach(function (c) { c.line = l; });
+  });
+
+  /* Type the total (Dec 2026 audit): a hands-on task. The player reads an invoice and the notes, then types the amount
+     to bill. lines: { t, q, p, skip }, where skip says why a line must not be billed. adj: an optional percent off
+     the subtotal. The right total is worked out in code (totalOf), so the data never holds a wrong number. */
+  var TOTAL_SCENES = {
+    photo: [{
+      id: "photo-x1", kind: "total", type: "Invoice check", title: "The Ortiz family invoice", tags: ["adm-invoice"], lesson: "data",
+      msg: "Can you check the Ortiz invoice and tell me the total? I want to send it tonight.",
+      notes: ["The Ortiz family cancelled their print set on Friday.", "Extra edited photos are $12 each.", "Marco's rule: never bill for something the client cancelled."],
+      lines: [{ t: "Family photo session", q: 1, p: 150 }, { t: "Extra edited photos", q: 8, p: 12 }, { t: "Print set", q: 1, p: 40, skip: "Cancelled on Friday, so it is not billed." }],
+      why: "Session $150 plus 8 photos at $12 ($96) makes $246. The print set was cancelled, so it stays off the bill.",
+      tip: "Before you total an invoice, check the notes for anything cancelled, changed or already paid."
+    }],
+    mendoza: [{
+      id: "mendoza-x1", kind: "total", type: "Invoice check", title: "The Lee house invoice", tags: ["adm-invoice"], lesson: "data",
+      msg: "Can you work out the total for the Lee house clean? Gloria says the job sheet is in the shared folder.",
+      notes: ["The oven clean was cancelled on the day.", "Mrs. Lee is a repeat customer: 10% off the whole bill.", "Take the discount off after you add up the lines."],
+      lines: [{ t: "Deep clean, 3-bedroom house", q: 1, p: 180 }, { t: "Window cleaning, per window", q: 12, p: 6 }, { t: "Oven clean", q: 1, p: 45, skip: "Cancelled on the day, so it is not billed." }],
+      adj: { t: "Repeat customer", pct: 10 },
+      why: "The lines come to $252 ($180 plus 12 windows at $6). Take 10% off ($25.20) and the total is $226.80.",
+      tip: "Add the lines first, then take off the discount. Check your sum once more before you send it."
+    }]
+  };
+  Object.keys(TOTAL_SCENES).forEach(function (id) { var c = find(CLIENTS, id); c.scenes = c.scenes.concat(TOTAL_SCENES[id]); });
+  ROUTINE.scenes.push({
+    id: "r-adm-total", kind: "total", type: "Invoice check", title: "April tutoring invoice", tags: ["adm-invoice"], lesson: "data", who: whoOf("bluebell"),
+    msg: "Can you check the Park family's April invoice before it goes out?",
+    notes: ["Workbooks are free this term.", "Hour lessons are $32. Half-hour lessons are $18."],
+    lines: [{ t: "Maths lesson, 1 hour", q: 5, p: 32 }, { t: "Reading lesson, 30 minutes", q: 2, p: 18 }, { t: "Workbook", q: 1, p: 12, skip: "Free this term, so it is not billed." }],
+    why: "5 hour lessons ($160) plus 2 half-hour lessons ($36) make $196. The workbook is free this term.",
+    tip: "Read the price notes before you add. One free or cancelled item changes the whole total."
   });
 
   var ALL_SCENES = [];
@@ -7999,18 +8343,9 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   }
 
   /* ---------- persistence ---------- */
-  var dbRef = null, saving = false, dirty = false;
   function touch() { state.updatedAt = Date.now(); }
   function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
-  function saveRemote() {
-    if (!dbRef) return;
-    if (saving) { dirty = true; return; }
-    saving = true; dirty = false;
-    var p;
-    try { p = dbRef.set(JSON.parse(JSON.stringify(state))); } catch (e) { saving = false; return; }
-    Promise.resolve(p).catch(function () {}).then(function () { saving = false; if (dirty) saveRemote(); });
-  }
-  function saveAll() { saveLocal(); saveRemote(); }
+  function saveAll() { saveLocal(); }
   function loadLocal() {
     try {
       var s = localStorage.getItem(LS_KEY);
@@ -8018,27 +8353,20 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     } catch (e) {}
     return null;
   }
-  function initDb() {
-    if (!window.claude || !window.claude.use) return;
-    Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
-      var db = r[0], user = r[1];
-      if (!db || !user) return;
-      return user.id().then(function (id) {
-        if (!id) return;
-        var ref = db.doc("data/users/" + id + "/progress");
-        return ref.get().then(function (snap) {
-          var remote = snap.exists ? snap.data() : null;
-          if (remote && remote.v === 1 && (+remote.updatedAt || 0) > (state.updatedAt || 0)) {
-            state = normalize(JSON.parse(JSON.stringify(remote)));
-            saveLocal();
-            applyTheme();
-            if (view === "home" || view === "welcome") render();
-          }
-          dbRef = ref;
-          if (state.updatedAt && (!remote || state.updatedAt > (+remote.updatedAt || 0))) saveRemote();
-        });
-      });
-    }).catch(function () {});
+  /* Progress code (Dec 2026 audit): the whole save as one line of text, to move progress to another browser or
+     device. It replaced the old sync that only ran inside Claude and was never tested. No name or email is in it. */
+  var CODE_TAG = "VALINE1.";
+  function progressCode() {
+    var j = JSON.stringify(state);
+    return CODE_TAG + btoa(unescape(encodeURIComponent(j)));
+  }
+  function readCode(t) {
+    t = String(t || "").replace(/\s+/g, "");
+    if (t.indexOf(CODE_TAG) !== 0) return null;
+    try {
+      var o = JSON.parse(decodeURIComponent(escape(atob(t.slice(CODE_TAG.length)))));
+      return o && o.v === 1 ? normalize(o) : null;
+    } catch (e) { return null; }
   }
 
   /* ---------- run logic ---------- */
@@ -8046,7 +8374,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   var viewLine = "";
   var run = null;
   var lastQuick = "";
-  var cfgOpen = false, resetAsk = false;
+  var cfgOpen = false, resetAsk = false, codeMode = "", codeAsk = null;
   var guideFrom = "home", lessonOpen = {}, lessonAns = {}, lessonGain = {};
   var timerId = null;
 
@@ -8066,7 +8394,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function prepScene() {
     var sc = run.scenes[run.idx];
     run.sel = []; run.spots = {}; run.hintSpot = -1; run.turn = 0; run.callPicks = [];
-    run.picked = null; run.fb = null; run.deadline = 0; run.timedOut = false;
+    run.picked = null; run.fb = null; run.deadline = 0; run.timedOut = false; run.typed = ""; run.typedV = 0;
     if (sc.kind === "order") {
       var ix = sc.steps.map(function (s, i) { return i; });
       for (var n = 0; n < 10; n++) {
@@ -8089,6 +8417,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     var c = find(CLIENTS, id);
     if (!c || !unlocked(c)) return;
     run = newRun("client", c, c.scenes.slice(), rulesFor(c.level));
+    if (state.runs[c.id] && state.runs[c.id].stars >= 1) { run.scenes.unshift(backScene(c)); run.back = true; }
     deskInit();
     prepScene();
     if (skipBrief) beginShift();
@@ -8141,6 +8470,22 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     var s = bads ? (hits - falses) / bads : 1;
     return s >= 1 ? 3 : s >= 0.66 ? 2 : s >= 0.33 ? 1 : 0;
   }
+  /* Type the total: the right amount, the amounts with a known trap (a line that must not be billed, or no discount),
+     and how close the player's number is. 3 exact, 2 within $1 (a rounding slip), 1 a trap total, 0 anything else. */
+  function totalOf(sc, withSkips, noAdj) {
+    var sub = 0;
+    sc.lines.forEach(function (l) { if (!l.skip || withSkips) sub += l.q * l.p; });
+    var t = sc.adj && !noAdj ? sub * (1 - sc.adj.pct / 100) : sub;
+    return Math.round(t * 100) / 100;
+  }
+  function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+  function parseMoney(v) { v = String(v || "").replace(/[$,\s]/g, ""); return /^\d+(\.\d{1,2})?$/.test(v) ? parseFloat(v) : NaN; }
+  function totalPts(sc, v) {
+    var d = Math.abs(v - totalOf(sc));
+    if (d < 0.005) return 3;
+    if (d <= 1) return 2;
+    return [totalOf(sc, true), totalOf(sc, false, true), totalOf(sc, true, true)].some(function (t) { return Math.abs(v - t) < 0.005; }) ? 1 : 0;
+  }
   function pick(i) {
     if (!run || run.picked !== null) return;
     var sc = run.scenes[run.idx];
@@ -8166,6 +8511,13 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     } else if (sc.kind === "build") {
       if (Object.keys(run.bsel).length !== sc.slots.length) return;
       pts = buildPts(sc);
+    } else if (sc.kind === "total") {
+      var inp = root.querySelector("#tot-in");
+      if (inp) run.typed = inp.value;
+      var v = parseMoney(run.typed);
+      if (isNaN(v)) { toast("Type the total as a number, like 245.50"); refocus("#tot-in"); return; }
+      run.typedV = v;
+      pts = totalPts(sc, v);
     } else return;
     run.picked = -1;
     award(pts);
@@ -8180,7 +8532,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     var sc = run.scenes[run.idx];
     rollPeriods();
     var before = doneNames();
-    var rankBefore = rankIndex(totalXp());
+    var rankBefore = rankIndex(totalXp()), badgesBefore = badgeKeys();
     var pts = raw;
     if (run.hints[run.idx] && run.rules.hint === "cost") pts = Math.min(pts, 2);
     var stepWas = stepOpen();
@@ -8235,6 +8587,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     if (run.fb.rankUp) toast("Rank up! You're now a " + run.fb.rankUp + ".");
     if (run.fb.rankUp) run.rankUp = run.fb.rankUp;
     newly.forEach(function (n) { toast("Goal complete: " + n); });
+    badgeList().forEach(function (x) { if (x.lv >= 0 && badgesBefore.indexOf(x.s.g.id + ":" + x.lv) < 0) toast(BADGES[x.lv].name + " badge: " + x.s.g.label); });
     if (run.fb.streak) toast("Streak: " + run.fb.streak + " " + plural(run.fb.streak, "day", "days"));
     justDone = justDone.concat(newly);
     touch();
@@ -8300,13 +8653,15 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     if (!run || run.picked !== null || !run.rules.hint || run.hints[run.idx]) return;
     var sc = run.scenes[run.idx];
     run.hints[run.idx] = true;
+    var tin = root.querySelector("#tot-in");
+    if (tin) run.typed = tin.value;
     if (sc.kind === "order") {
       run.sel = [0];
     } else if (sc.kind === "spot") {
       for (var i = 0; i < sc.draft.length; i++) if (sc.draft[i].bad) { run.spots[i] = true; run.hintSpot = i; break; }
     }
     render();
-    refocus('[data-act="pick"]:not([disabled]), [data-act="ord"], [data-act="spot"]');
+    refocus('[data-act="pick"]:not([disabled]), [data-act="ord"], [data-act="spot"], #tot-in');
   }
   function ordTap(k) {
     if (!run || run.picked !== null) return;
@@ -8710,7 +9065,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     return h + footHTML();
   }
   function footHTML() {
-    var h = '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p>';
+    var h = '<footer class="foot">' + CREDIT + '<p>Every client and situation here is made up for practice. Tips come from research on common VA training topics, not official training, and a real client\'s rules always come first.</p><p class="privacy">Privacy: no sign-up, no cookies and no ads. Your progress stays in this browser. The site counts visits with Cloudflare Web Analytics, which uses no cookies, and the fonts load from Google Fonts.</p>';
     if (resetAsk) h += '<div class="confirm"><span>Erase all progress?</span><button type="button" class="btn small" data-act="reset-yes">Yes, erase</button><button type="button" class="btn small ghost" data-act="reset-no">Cancel</button></div>';
     else h += '<button type="button" class="link" data-act="reset">Reset progress</button>';
     h += '<button type="button" class="link calm-btn" data-act="calm" aria-pressed="' + !!state.opt.calm + '">Calm mode: ' + (state.opt.calm ? "on" : "off") + "</button>";
@@ -8841,7 +9196,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     /* Difficulty comes from the level, not the line. */
     h += '<ul class="w-levels" aria-label="How levels get harder"><li><b>Lv 1</b> Beginner: free hints</li><li><b>Lv 2</b> Intermediate: hints lower your score</li><li><b>Lv 3</b> Advanced: 90-second timer</li><li><b>Lv 4</b> Expert: 2 risky answers end the shift</li></ul>';
     h += '<ul class="feats" aria-label="Kinds of tasks"><li class="feat">Choose the best answer</li><li class="feat">Put steps in order</li><li class="feat">Spot the mistakes</li><li class="feat">Take mock calls</li><li class="feat">Beat the clock</li></ul>';
-    h += '<p class="w-note">Built to help you get ready for real VA work. The clients are made up, but the tasks are based on research into what VAs actually do every day, so every round practices habits clients look for. Use it alongside real training and practice: no game can promise you a skill or a job. A real client\'s rules always come first. Progress saves in this browser only.</p>' + CREDIT + "</section>";
+    h += '<p class="w-note">Built to help you get ready for real VA work. The clients are made up, but the tasks are based on research into what VAs actually do every day, so every round practices habits clients look for. Use it alongside real training and practice: no game can promise you a skill or a job. A real client\'s rules always come first. Progress saves in this browser only. To move it, use the progress code on Your progress.</p>' + CREDIT + "</section>";
     return h;
   }
 
@@ -8852,7 +9207,8 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       '<div style="min-width:0"><p class="s-name">' + c.name + '</p><p class="s-biz">' + c.biz + ", " + c.kind + '</p></div><span class="type">Level ' + c.level + " · " + LEVEL_NAMES[c.level] + "</span></div>";
     h += '<div><p class="eyebrow">Shift briefing</p><h2 class="brief-title">' + R.name + "</h2></div>";
     h += '<p class="today-line">Today is <b>' + todayText(c) + "</b></p>";
-    h += "<p>" + c.blurb + " " + c.scenes.length + " tasks on this shift.</p>";
+    if (run.back) h += '<p class="back-line"><b>Back again.</b> You worked with ' + firstName(c) + " before. The shift starts with a task about your last visit.</p>";
+    h += "<p>" + c.blurb + " " + run.scenes.length + " tasks on this shift.</p>";
     if (run.desk) h += accessHTML();
     h += '<ul class="rules">' + R.rules.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul>";
     if (R.timer) h += '<label class="toggle"><input type="checkbox" data-opt="extra"' + (state.opt.extra ? " checked" : "") + "> <span>Extra time: double the timer to " + R.timer * 2 + " seconds a task.<br><b class=\"xp-cost\">Cost: half XP on this shift and your next 2 shifts.</b></span></label>";
@@ -8869,7 +9225,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     }
     h += "</div>";
     if (open && run.hints[run.idx]) {
-      var what = kind === "order" ? "The first step is placed for you." : kind === "spot" ? "One mistake is marked for you." : "The risky move is crossed out.";
+      var what = kind === "order" ? "The first step is placed for you." : kind === "spot" ? "One mistake is marked for you." : kind === "total" ? "The amount for each line is filled in. Check the notes, then add." : "The risky move is crossed out.";
       h += '<p class="hint-used">Hint used. ' + what + (run.rules.hint === "cost" ? " This task can score 2 points at most." : "") + "</p>";
     }
     return h;
@@ -8980,6 +9336,31 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     return h;
   }
 
+  function invoiceHTML(sc, done) {
+    var show = done || !!run.hints[run.idx];
+    var h = '<div class="inv"><p class="eyebrow">Invoice draft</p><table><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Amount</th></tr></thead><tbody>';
+    sc.lines.forEach(function (l) {
+      var cut = done && l.skip;
+      h += '<tr' + (cut ? ' class="cut"' : "") + "><td>" + l.t + (cut ? '<span class="inv-why">' + l.skip + "</span>" : "") + '</td><td class="mono">' + l.q + '</td><td class="mono">' + money(l.p) + '</td><td class="mono">' + (show ? money(l.q * l.p) : "") + "</td></tr>";
+    });
+    h += "</tbody></table>";
+    if (sc.adj) h += '<p class="inv-adj">' + sc.adj.t + ": " + sc.adj.pct + "% off the subtotal" + (done ? " (" + money(Math.round(totalOf(sc, false, true) * sc.adj.pct) / 100) + ")" : "") + "</p>";
+    if (done) h += '<p class="inv-total">Total to bill <b class="mono">' + money(totalOf(sc)) + "</b></p>";
+    return h + "</div>";
+  }
+  function totalHTML(sc) {
+    if (run.picked === null) {
+      var h = askRow("Check the invoice, then type the total", "total");
+      h += '<p class="sub">Read What you know first. Bill only what the client should pay.</p>' + invoiceHTML(sc, false);
+      h += '<div class="tot-row"><label for="tot-in">Total to bill</label><span class="tot-box"><span aria-hidden="true">$</span><input id="tot-in" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="' + esc(run.typed) + '"></span></div>';
+      return h + '<div class="row-btns"><button type="button" class="btn" data-act="check">Check my total</button></div>';
+    }
+    var p = run.points[run.idx], right = totalOf(sc);
+    var say = run.timedOut ? "Time ran out before you sent a total." : p === 3 ? "You typed " + money(run.typedV) + ". That's right." :
+      "You typed " + money(run.typedV) + ". " + (p === 2 ? "Very close: check your rounding." : p === 1 ? "That total has a mistake the notes warned about." : "Add each line again: quantity times price.");
+    return '<h2 class="ask">The right total: ' + money(right) + "</h2>" + invoiceHTML(sc, true) + '<p class="tot-you r' + (p === undefined ? 0 : p) + '">' + say + "</p>" + (sc.why ? '<p class="why-box">' + gloss(sc.why) + "</p>" : "");
+  }
+
   function feedbackHTML(sc) {
     var fb = run.fb, quick = run.mode === "quick";
     var h = '<section class="fb ' + RATING[fb.pts].cls + '" aria-live="polite">' + '<div class="fb-art">' + sceneArtHTML(sc) + "</div>" + '<h3>' + (run.timedOut ? "Time's up!" : fb.capped ? "Best move, but you used a hint." : headFor(fb.pts, sc.id)) + "</h3>";
@@ -9058,7 +9439,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     if (run.mode === "boss" && run.surprise && run.idx === 3 && !picked) h += '<div class="spot-ban" role="status"><span class="ring" aria-hidden="true"></span><span><b>Surprise:</b> the client moved a deadline. You now have 60 seconds per task.</span></div>';
     if (!picked) h += tipHTML("task");
     h += run.desk ? appWindow(sc, sceneArtHTML(sc) + sceneCard(sc, fresh)) : sceneArtHTML(sc) + sceneCard(sc, fresh);
-    var KIND_HTML = { order: orderHTML, call: callHTML, spot: spotHTML, fix: fixHTML, build: buildHTML, sort: sortHTML };
+    var KIND_HTML = { order: orderHTML, call: callHTML, spot: spotHTML, fix: fixHTML, build: buildHTML, sort: sortHTML, total: totalHTML };
     h += sc.kind ? KIND_HTML[sc.kind](sc) : choiceHTML(sc);
     if (picked) h += feedbackHTML(sc);
     return h;
@@ -9142,6 +9523,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function bestText(s) {
     if (s.kind === "order") return "<strong>Right order:</strong> " + s.steps.map(function (t, i) { return (i + 1) + ". " + t; }).join(" ");
     if (s.kind === "call") return "<strong>Best replies:</strong> " + s.turns.map(function (t, i) { return (i + 1) + ". " + t.options.filter(function (x) { return x.r === 3; })[0].t; }).join(" ");
+    if (s.kind === "total") return "<strong>Right total:</strong> " + money(totalOf(s)) + ". " + s.why;
     if (s.kind === "spot") return "<strong>The mistakes:</strong> " + s.draft.filter(function (d) { return d.bad; }).map(function (d) { return "“" + d.t + "” " + d.fix; }).join(" ");
     var o = s.options.filter(function (x) { return x.r === 3; })[0];
     return "<strong>Best move:</strong> " + o.t + (o.why ? "<br><strong>Why:</strong> " + o.why : "");
@@ -9311,7 +9693,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
    "th-1:w th-2:d th-3:d th-t1:us cole-1:u cole-2:us cole-3:w cole-o1:d singh-1:u singh-2:w singh-3:ds " +
    "bloom-1:u bloom-2:d bloom-3:w bloom-o1:d peak-1:w peak-2:d peak-3:d peak-t1:d lumen-1:w lumen-2:us lumen-3:d kc-1:d kc-2:u kc-3:w kc-t1:ds " +
    "orbit-1:u orbit-2:us orbit-3:d orbit-t1:d hearth-1:u hearth-2:ds hearth-3:w " +
-   "bakery-1:w bakery-2:d bakery-3:d bakery-s1:u photo-1:d photo-2:w photo-3:d photo-t1:d mendoza-1:d mendoza-2:us mendoza-3:d mendoza-s1:w " +
+   "bakery-1:w bakery-2:d bakery-3:d bakery-s1:u photo-1:d photo-2:w photo-3:d photo-t1:d photo-x1:d mendoza-1:d mendoza-2:us mendoza-3:d mendoza-s1:w mendoza-x1:w " +
    "takeda-1:u takeda-2:w takeda-3:d takeda-t1:ds rp-1:us rp-2:d rp-3:w rp-4:d " +
    "hs-1:d hs-2:w hs-3:u hs-4:d wg-1:d wg-2:u wg-3:w wg-t1:us np-1:d np-2:us np-3:u np-t1:w sm-1:d sm-2:u sm-3:d sm-t1:ds " +
    "mb1-1:d mb1-2:u mb1-3:d mb1-4:w mb1-5:d mb2-1:u mb2-2:d mb2-3:d mb2-4:ds mb3-1:d mb3-2:d mb3-3:u mb3-4:ds mb3-5:w " +
@@ -9325,6 +9707,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
    "dn5-1:d dn5-2:u dn5-3:us dn5-4:w mg-1:u mg-2:ds mg-3:d mg-4:w " +
    "opm-1:d opm-2:w opm-3:us opm-4:d opf-1:u opf-2:ds opf-3:d opf-4:w ae-1:u ae-2:ds ae-3:d ae-4:w ar-1:d ar-2:us ar-3:u ar-4:w " +
    "mc-1:u mc-2:d mc-3:ds mc-4:w mbc-1:d mbc-2:us mbc-3:u mbc-4:w " +
+   "lw-1:d lw-2:us lw-3:w lw-4:d cr-1:d cr-2:w cr-3:us cr-4:d oc-1:d oc-2:u oc-3:d oc-4:w af-1:d af-2:us af-3:d af-4:w " +
    "sl-1:u sl-2:us sl-3:d sl-4:w at-1:ds at-2:u at-3:d at-4:w sb-1:w sb-2:d sb-3:u sb-4:d dk-1:d dk-2:us dk-3:u dk-4:w lc-1:u lc-2:d lc-3:ds lc-4:w")
     .split(" ").forEach(function (p) { var kv = p.split(":"); TASK_META[kv[0]] = { u: "udw".indexOf(kv[1].charAt(0)), spot: kv[1].indexOf("s") > 0 }; });
   /* Choices that matter (Dec 2026 audit): from Level 2, the first risky (0 point) answer in a client shift brings an
@@ -9372,6 +9755,61 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       tip: "When a client asks for a call about a problem, call soon. Have the facts and your fix ready." }
   ];
   UPSET.forEach(function (u) { TASK_META[u.id] = { u: 0, spot: true }; });
+  /* Returning clients (Dec 2026 audit): a client you already earned a star with comes back. The shift starts with one
+     task about your last visit ({t} is a task from it). The date stays the client's own day, because many tasks name it. */
+  var BACK = [
+    { id: "back-a", title: "It came up again", lesson: "sop", msg: "Remember “{t}”? The same thing came up again today. Can you handle it?",
+      notes: ["You handled “{t}” on your last visit.", "Your notes from that visit are in the shared folder.", "One detail is different this time."],
+      options: [
+        { t: "Read your notes from last time first, then use the same steps and change what's different today.", r: 3,
+          why: "Your notes save time and keep things the same for the client. Then you check what changed, so nothing old slips through." },
+        { t: "Start again from the beginning, as if it's a brand new task, so you don't miss anything this time.", r: 2,
+          why: "Careful, but slow. You already did this once, and your notes would get you most of the way." },
+        { t: "Ask {f} to explain the whole thing again, since it was a while ago and you may have forgotten.", r: 1,
+          why: "This costs {f} time on something you already know. Check your notes first, then ask only about what's new." },
+        { t: "Send the same reply you used last time, word for word, since it worked well before.", r: 0,
+          why: "One detail is different. A copied reply can be wrong now. Reuse your steps, but check every detail." }
+      ],
+      tip: "Keep short notes on each task. When it comes back, start from your notes and check what changed." },
+    { id: "back-b", title: "Make it the usual way", lesson: "sop", msg: "You handled “{t}” well last time. Can we make that the normal way we do it?",
+      notes: ["{f} liked how you handled “{t}”.", "There is no written process for it yet.", "Other people on the team may do this task too."],
+      options: [
+        { t: "Write a short checklist from what you did, and send it to {f} to check before the team uses it.", r: 3,
+          why: "A short checklist lets anyone repeat your good work. {f} checks it first, because it becomes their process." },
+        { t: "Keep doing it the same way yourself, and explain the steps to anyone who asks you about it.", r: 2,
+          why: "It works while you're there. When you're away, nobody else knows the steps." },
+        { t: "Write a long guide that covers every case you can think of, even the ones that have never happened.", r: 1,
+          why: "Too long to use. Start with the steps you really did, and add cases when they happen." },
+        { t: "Share your steps with the whole team as the new rule right away, without asking {f} first.", r: 0,
+          why: "Only {f} can make a new rule for the team. Send it for their OK first." }
+      ],
+      tip: "When something works, turn it into a short checklist and ask the client to approve it." },
+    { id: "back-c", title: "Is it all finished?", lesson: "update", msg: "Quick check before my meeting: is everything from “{t}” finished?",
+      notes: ["You handled “{t}” on your last visit.", "Your task list shows one small step still open.", "{f} has a meeting in 10 minutes."],
+      options: [
+        { t: "Say what's done, name the one open step, and say when you'll finish it, in two short lines.", r: 3,
+          why: "{f} gets a true answer in seconds: what's done, what's open and when. That's the update a busy client needs." },
+        { t: "Say yes, it's nearly done, and offer to send a full update to {f} after the meeting.", r: 2,
+          why: "Close, but “nearly done” is vague. Name the open step and a time." },
+        { t: "Say you'll look into it and reply later today, since you need time to check everything first.", r: 1,
+          why: "Your list already shows the answer. {f} needs it before the meeting, not later." },
+        { t: "Say yes, it's all finished, since only one small step is left and it won't matter.", r: 0,
+          why: "That's not true, and {f} may tell others it's done. Small open steps still need to be said." }
+      ],
+      tip: "When a client asks if something is done, answer from your list: done, still open, and when." }
+  ];
+  BACK.forEach(function (b) { TASK_META[b.id] = { u: 1, spot: false }; });
+  function backScene(c) {
+    var played = c.scenes.filter(function (s) { return state.best[s.id] !== undefined; });
+    var good = played.filter(function (s) { return state.best[s.id] === 3; });
+    var from = (good.length ? good : played.length ? played : c.scenes)[0];
+    var b = BACK[Math.floor(Math.random() * BACK.length)], f = firstName(c);
+    var t = from.title.replace(/^[“"']+|[”"']+$/g, "");
+    var fill = function (x) { return x.replace(/\{f\}/g, f).replace(/\{t\}/g, t); };
+    return { id: b.id, back: from.id, type: "Judgment call", title: b.title, tags: [], lesson: b.lesson, client: c,
+      who: { name: c.name, biz: c.biz, color: c.color, initials: c.initials }, msg: fill(b.msg), notes: b.notes.map(fill), tip: fill(b.tip),
+      options: b.options.map(function (o) { return { t: fill(o.t), r: o.r, why: fill(o.why) }; }) };
+  }
   function upsetScene(c, from) {
     var f = firstName(c), u = UPSET[Math.floor(Math.random() * UPSET.length)];
     var t = from.title.replace(/^[“"']+|[”"']+$/g, ""); /* the message puts its own quotes around the title */
@@ -9390,8 +9828,9 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function lineOf(c) { for (var i = 0; i < LINES.length; i++) if (LINES[i].clientIds.indexOf(c.id) > -1) return LINES[i].id; return "admin"; }
   function appOf(sc) {
     var kit = LINE_APPS[lineOf(sc.client)] || LINE_APPS.admin;
-    if (sc.upset) return kit.boss;
+    if (sc.upset || sc.back) return kit.boss;
     if (sc.kind === "call") return "phone";
+    if (sc.kind === "total") return "excel";
     if (sc.kind === "order" || sc.kind === "spot") return kit.work;
     if (kit === LINE_APPS.smm && /comment|\bDM\b|story|reporter|tagged/i.test(sc.msg)) return kit.cust;
     return CUST_RE.test(sc.msg + " " + sc.title) ? kit.cust : kit.boss;
@@ -9843,10 +10282,11 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function artKind(sc) {
     if (sc.kind === "call") return "phone";
     if (sc.kind === "fix") return "checklist";
-    if (sc.kind === "build" || sc.upset) return "chat";
+    if (sc.kind === "build" || sc.upset || sc.back) return "chat";
     if (sc.kind === "sort") return "inbox";
     if (sc.kind === "order") return "checklist";
     if (sc.kind === "spot") return "review";
+    if (sc.kind === "total") return "invoice";
     /* Match the task, not only the line (Dec 2026): scheduling shows a calendar, support tasks with no customer
        show the inbox or a document, and medical paperwork shows a patient file instead of a calendar. */
     var line = sceneLine(sc), has = function (t) { return sc.tags.indexOf(t) > -1; };
@@ -9865,7 +10305,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function chatText(sc) {
     if (sc.kind === "build") return ["Clear message", "Unclear message", "Causes trouble"];
     var m = (sc.title + " " + (sc.msg || "") + " " + (sc.quote || "")).match(/\b(patient|player|student|parent|daughter|son|mother|father)s?\b/i);
-    var p = sc.upset ? "Client" : m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : /^(medical|dent)$/.test(sceneLine(sc)) ? "Patient" : "Customer";
+    var p = sc.upset || sc.back ? "Client" : m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : /^(medical|dent)$/.test(sceneLine(sc)) ? "Patient" : "Customer";
     return [p + " is happy", p + " is unsure", p + " is upset"];
   }
   var REACT = {
@@ -10281,6 +10721,36 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     });
     return out;
   }
+  /* Skill badges (Dec 2026 audit): one per daily-goal skill, from the same numbers as skillStats. A skill with fewer
+     tasks than a badge asks for needs all of its tasks. Earned badges toast after an answer (award). */
+  var BADGES = [{ name: "Bronze", n: 2, pct: 67 }, { name: "Silver", n: 5, pct: 80 }, { name: "Gold", n: 8, pct: 90 }];
+  var skillN = null;
+  function skillTotal(id) {
+    if (!skillN) { skillN = {}; ALL_SCENES.forEach(function (s) { s.tags.forEach(function (t) { skillN[t] = (skillN[t] || 0) + 1; }); }); }
+    return skillN[id] || 0;
+  }
+  function badgeLevel(s) {
+    var lv = -1;
+    BADGES.forEach(function (b, i) { if (s.n >= Math.min(skillTotal(s.g.id), b.n) && s.pct >= b.pct) lv = i; });
+    return lv;
+  }
+  function badgeList() { return skillStats().map(function (s) { return { s: s, lv: badgeLevel(s) }; }); }
+  function badgeKeys() { return badgeList().filter(function (x) { return x.lv >= 0; }).map(function (x) { return x.s.g.id + ":" + x.lv; }); }
+  function badgesHTML() {
+    var bl = badgeList(), got = bl.filter(function (x) { return x.lv >= 0; }).sort(function (a, b) { return b.lv - a.lv || b.s.pct - a.s.pct; });
+    var h = '<section class="card"><p class="eyebrow">Skill badges' + (got.length ? " · " + got.length + " earned" : "") + "</p>";
+    if (got.length) h += '<ul class="bdg-list">' + got.map(function (x) {
+      return '<li><span class="bdg b' + x.lv + '">' + BADGES[x.lv].name + "</span><span>" + x.s.g.label + '<small class="dim"> · ' + x.s.line.name.replace(/ Line$/, "") + "</small></span></li>";
+    }).join("") + "</ul>";
+    h += '<p class="dim">Bronze: 2 tasks in a skill at 67% or better. Silver: 5 tasks at 80%. Gold: 8 tasks at 90%. A skill with fewer tasks needs all of them.</p>';
+    var nb = bl.filter(function (x) { return x.lv < 2; }).sort(function (a, b) { return b.s.pct - a.s.pct || b.s.n - a.s.n; })[0];
+    if (nb) {
+      var t = BADGES[nb.lv + 1], more = Math.max(0, Math.min(skillTotal(nb.s.g.id), t.n) - nb.s.n);
+      h += '<p class="bdg-next"><b>Next:</b> ' + t.name + " in " + nb.s.g.label + ". " + (more ? "Try " + more + " more " + plural(more, "task", "tasks") + " and keep" : "Keep") + " your average at " + t.pct + "% or better (now " + nb.s.pct + "%).</p>";
+      if (quickCandidates(nb.s.g.id).length) h += '<div class="row-btns"><button type="button" class="btn small" data-act="quick" data-tag="' + nb.s.g.id + '">Practice ' + nb.s.g.label + "</button></div>";
+    }
+    return h + "</section>";
+  }
   function skillRow(s) {
     return '<li><div class="pg-row"><span>' + s.g.label + '</span><span class="mono">' + s.pct + '%</span></div><div class="bar" role="img" aria-label="' + s.pct + ' percent"><i style="width:' + s.pct + '%"></i></div>' +
       '<span class="dim">' + s.line.name.replace(/ Line$/, "") + " · " + s.n + plural(s.n, " task", " tasks") + "</span></li>";
@@ -10304,6 +10774,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       var next = weak.filter(function (s) { return quickCandidates(s.g.id).length; })[0];
       if (next) h += '<section class="card pg-next"><p class="eyebrow">Practice this next</p><h2>' + next.g.label + '</h2><p class="dim">' + next.line.name.replace(/ Line$/, "") + " · " + next.pct + "% so far</p>" +
         '<div class="row-btns"><button type="button" class="btn" data-act="quick" data-tag="' + next.g.id + '">Practice now</button></div></section>';
+      h += badgesHTML();
       var strong = sk.slice(0, 3);
       var low = weak.filter(function (s) { return strong.indexOf(s) < 0; }).slice(0, 3);
       h += '<section class="card"><p class="eyebrow">Your strongest skills</p><ul class="pg-list">' + strong.map(skillRow).join("") + "</ul></section>";
@@ -10316,7 +10787,23 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       return '<li style="--c: var(' + l.color + ')"><div class="pg-row"><span>' + lineIcon(l.id, "line-ic") + l.name.replace(/ Line$/, "") + '</span><span class="mono">' + st + "/" + l.clients.length * 3 + " ★</span></div>" +
         '<div class="bar" role="img" aria-label="' + pct + ' percent of stars"><i style="width:' + pct + '%; background: var(' + l.color + ')"></i></div><span class="dim">' + seen + " of " + l.clients.length + " clients visited</span></li>";
     }).join("") + "</ul></section>";
-    return h;
+    return h + moveHTML();
+  }
+  /* Move your progress: show the code to copy, or paste a code from another device. Loading asks first. */
+  function moveHTML() {
+    var h = '<section class="card move" id="move"><p class="eyebrow">Move your progress</p><p>Progress saves in this browser only. To play on another phone or browser, copy your progress code here and paste it there. The code holds your game progress only, no name or email.</p>';
+    if (codeAsk) {
+      h += '<div class="confirm"><span>Replace the progress on this device with the code you pasted? This can\'t be undone.</span><button type="button" class="btn small" data-act="code-yes">Yes, replace it</button><button type="button" class="btn small ghost" data-act="code-no">Cancel</button></div>';
+    } else if (codeMode === "show") {
+      h += '<label class="mini-h" for="code-out">Your progress code</label><textarea id="code-out" class="code-box" rows="4" readonly>' + progressCode() + "</textarea>" +
+        '<div class="row-btns"><button type="button" class="btn small" data-act="code-copy">Copy code</button><button type="button" class="btn small ghost" data-act="code-close">Done</button></div>';
+    } else if (codeMode === "paste") {
+      h += '<label class="mini-h" for="code-in">Paste a progress code</label><textarea id="code-in" class="code-box" rows="4" autocomplete="off" spellcheck="false" placeholder="VALINE1.…"></textarea>' +
+        '<div class="row-btns"><button type="button" class="btn small" data-act="code-load">Load this progress</button><button type="button" class="btn small ghost" data-act="code-close">Cancel</button></div>';
+    } else {
+      h += '<div class="row-btns"><button type="button" class="btn small" data-act="code-show">Show my code</button><button type="button" class="btn small ghost" data-act="code-paste">Paste a code</button></div>';
+    }
+    return h + "</section>";
   }
   /* ===== More ways to play (Dec 2026): Boss Day, Inbox Zero, Fix the SOP, Write it yourself, Job interview, Week story,
      plus client reviews and a portfolio. All businesses and people here are made up for practice. ===== */
@@ -11161,7 +11648,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
       var pop = root.querySelector(".unlock-pop"); if (pop) pop.remove();
       if (act === "up-try") { mapTab = "modes"; render(); var tb = root.querySelector('.mode[data-act="' + el.getAttribute("data-m") + '"]'); if (tb) tb.click(); }
     }
-    else if (act === "progress") { view = "progress"; run = null; render(true); }
+    else if (act === "progress") { view = "progress"; run = null; codeMode = ""; codeAsk = null; render(true); }
     else if (act === "tip-ok" || act === "tips-off") {
       if (act === "tips-off") state.tips.off = 1; else state.tips[el.getAttribute("data-k")] = 1;
       touch(); saveAll();
@@ -11186,6 +11673,25 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     else if (act === "guide-back") guideBack();
     else if (act === "lq" && !lessonLocked(find(LESSONS, el.getAttribute("data-l")) || {})) answerLesson(el.getAttribute("data-l"), parseInt(el.getAttribute("data-i"), 10));
     else if (act === "theme") cycleTheme();
+    else if (act === "code-show" || act === "code-paste") { codeMode = act.slice(5); codeAsk = null; render(); refocus(codeMode === "show" ? "#code-out" : "#code-in"); }
+    else if (act === "code-close" || act === "code-no") { codeMode = ""; codeAsk = null; render(); refocus('[data-act="code-show"]'); }
+    else if (act === "code-copy") {
+      var co = root.querySelector("#code-out");
+      if (co) { co.select(); try { navigator.clipboard.writeText(co.value).then(function () { toast("Code copied"); }, function () { document.execCommand("copy"); toast("Code copied"); }); } catch (e2) { try { document.execCommand("copy"); toast("Code copied"); } catch (e3) {} } }
+    }
+    else if (act === "code-load") {
+      var ci = root.querySelector("#code-in"), got = readCode(ci && ci.value);
+      if (!got) { toast("That code didn't work. Copy the whole code and try again."); refocus("#code-in"); }
+      else { codeAsk = got; render(); refocus('[data-act="code-yes"]'); }
+    }
+    else if (act === "code-yes" && codeAsk) {
+      var keepOpt = state.opt;
+      state = codeAsk; state.opt = keepOpt; /* theme, extra time and Calm mode stay as they are on this device */
+      codeAsk = null; codeMode = "";
+      saveLocal(); applyTheme(); rollPeriods(); viewLine = state.focus;
+      toast("Progress loaded");
+      render(true);
+    }
     else if (act === "calm") { state.opt.calm = !state.opt.calm; applyTheme(); touch(); saveAll(); render(); refocus('[data-act="calm"]'); toast(state.opt.calm ? "Calm mode on: less motion." : "Calm mode off."); }
     else if (act === "cfg") { cfgOpen = !cfgOpen; render(); }
     else if (act === "reset") { resetAsk = true; render(); }
@@ -11212,6 +11718,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   document.addEventListener("keydown", function (e) {
     if (view !== "scene" || !run || run.picked !== null) return;
     var kind = run.scenes[run.idx].kind;
+    if (kind === "total" && e.key === "Enter" && e.target && e.target.id === "tot-in") { e.preventDefault(); checkTask(); return; }
     if (kind && kind !== "call") return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = String(e.key || "").toLowerCase();
@@ -11227,7 +11734,6 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   viewLine = state.focus;
   render();
   try { var playBtn = root.querySelector("[data-act=play]"); if (playBtn) playBtn.focus({ preventScroll: true }); } catch (e) {}
-  initDb();
 })();
 </script>
 </body>
