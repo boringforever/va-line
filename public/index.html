@@ -1005,7 +1005,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   var XP_PER_POINT = 10;
   /* Quick daily tasks (ROUTINE) and the tasks made for Ways to play modes (Inbox Zero, Write it yourself, Fix the SOP,
      Week story, Job interview) give half XP (owner's request, Dec 2026), so ranks come mainly from client shifts. */
-  var QUICK_XP_PER_POINT = 5, routineIds = null, MODE_IDS = /^(fix-|inbox-|bld-|story-|job-)/;
+  var QUICK_XP_PER_POINT = 5, routineIds = null, MODE_IDS = /^(fix-|inbox-|bld-|story-|job-|upset-)/;
   function xpPer(id) {
     if (!routineIds) { routineIds = {}; ROUTINE.scenes.forEach(function (s) { routineIds[s.id] = 1; }); }
     return routineIds[id] || MODE_IDS.test(id) ? QUICK_XP_PER_POINT : XP_PER_POINT;
@@ -8201,6 +8201,10 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
 
     run.points[run.idx] = pts;
     run.combo = pts === 3 && !run.hints[run.idx] ? run.combo + 1 : 0; /* same rule as the best run: no hint */
+    if (run.mode === "client" && pts === 0 && run.client.level >= 2 && !run.upset && !sc.upset && !run.ended) {
+      run.upset = sc.id; /* once per shift: the client writes back about this task */
+      run.scenes.push(upsetScene(run.client, sc));
+    }
     var last = run.idx === run.scenes.length - 1;
     if (run.mode === "client" && run.rules.strikes && pts === 0) {
       run.strikes++;
@@ -8983,6 +8987,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     h += '<p class="note-line">' + fb.pts + " of 3 points" + (fb.gainXp > 0 ? ", +" + fb.gainXp + " XP" + (fb.halved || xpPer(sc.id) < XP_PER_POINT ? " (half XP)" : "") : (fb.pts === 3 ? ", already counted before" : "")) + "</p>";
     if (fb.capped) h += '<p class="note-line">You used a hint, so this one was capped at 2 points.</p>';
     if (fb.combo) h += '<p class="note-line"><span class="combo">Combo x' + fb.combo + "</span> " + fb.combo + " best moves in a row without hints. Keep it going!</p>";
+    if (run.mode === "client" && run.upset === sc.id && !run.ended) h += '<p class="note-line">' + firstName(run.client) + " noticed. A message about it will arrive at your desk.</p>";
     if (run.ended) h += '<p class="note-line">That\'s two risky moves. ' + firstName(run.client) + " ends the shift here.</p>";
     if (fb.rankUp) h += '<p class="note-line">Rank up: you are now a ' + fb.rankUp + ".</p>";
     if (fb.newly.length) h += '<p class="note-line">Goal complete: ' + fb.newly.join(", ") + ".</p>";
@@ -9298,30 +9303,83 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     dent: { boss: "teams", cust: "outlook", work: "gcal" }
   };
   var TASK_META = {};
-  ("shop-1:d shop-2:u shop-3:w shop-s1:d k-1:u k-2:d k-3:d k-t1:d t-1:u t-2:d t-3:u p-1:u p-2:d p-3:u pixel-t1:d " +
+  ("shop-1:d shop-2:u shop-3:w shop-s1:d k-1:u k-2:d k-3:d k-t1:d t-1:u t-2:d t-3:us p-1:u p-2:d p-3:us pixel-t1:d " +
    "c-1:w c-2:us c-3:d bp-1:u bp-2:d bp-3:w bp-t1:ds northwind-1:us northwind-2:d northwind-3:u northwind-s1:d northwind-t1:d " +
-   "clinic-1:d clinic-2:u clinic-3:w clinic-o1:d sunrise-1:d sunrise-2:u sunrise-3:d sunrise-t1:u dental-1:d dental-2:u dental-3:d dental-t1:w " +
-   "nv-1:u nv-2:d nv-3:d nv-4:d northside-1:w northside-2:d northside-3:ds riverside-1:u riverside-2:w riverside-3:d riverside-t1:us " +
-   "ng-1:u ng-2:d ng-3:w ng-o1:u okoye-1:d okoye-2:w okoye-3:u okoye-t1:w brightlane-1:w brightlane-2:d brightlane-3:d brightlane-t1:u " +
-   "th-1:w th-2:d th-3:d th-t1:u cole-1:u cole-2:us cole-3:w cole-o1:d singh-1:u singh-2:w singh-3:ds " +
-   "bloom-1:u bloom-2:d bloom-3:w bloom-o1:d peak-1:w peak-2:d peak-3:d peak-t1:d lumen-1:w lumen-2:u lumen-3:d kc-1:d kc-2:u kc-3:w kc-t1:d " +
+   "clinic-1:d clinic-2:u clinic-3:w clinic-o1:d sunrise-1:d sunrise-2:u sunrise-3:d sunrise-t1:u dental-1:d dental-2:u dental-3:d dental-t1:ws " +
+   "nv-1:u nv-2:ds nv-3:d nv-4:d northside-1:w northside-2:d northside-3:ds riverside-1:u riverside-2:w riverside-3:d riverside-t1:us " +
+   "ng-1:u ng-2:d ng-3:w ng-o1:u okoye-1:d okoye-2:w okoye-3:u okoye-t1:w brightlane-1:w brightlane-2:d brightlane-3:d brightlane-t1:us " +
+   "th-1:w th-2:d th-3:d th-t1:us cole-1:u cole-2:us cole-3:w cole-o1:d singh-1:u singh-2:w singh-3:ds " +
+   "bloom-1:u bloom-2:d bloom-3:w bloom-o1:d peak-1:w peak-2:d peak-3:d peak-t1:d lumen-1:w lumen-2:us lumen-3:d kc-1:d kc-2:u kc-3:w kc-t1:ds " +
    "orbit-1:u orbit-2:us orbit-3:d orbit-t1:d hearth-1:u hearth-2:ds hearth-3:w " +
-   "bakery-1:w bakery-2:d bakery-3:d bakery-s1:u photo-1:d photo-2:w photo-3:d photo-t1:d mendoza-1:d mendoza-2:u mendoza-3:d mendoza-s1:w " +
+   "bakery-1:w bakery-2:d bakery-3:d bakery-s1:u photo-1:d photo-2:w photo-3:d photo-t1:d mendoza-1:d mendoza-2:us mendoza-3:d mendoza-s1:w " +
    "takeda-1:u takeda-2:w takeda-3:d takeda-t1:ds rp-1:us rp-2:d rp-3:w rp-4:d " +
-   "hs-1:d hs-2:w hs-3:u hs-4:d wg-1:d wg-2:u wg-3:w wg-t1:u np-1:d np-2:us np-3:u np-t1:w sm-1:d sm-2:u sm-3:d sm-t1:ds " +
-   "mb1-1:d mb1-2:u mb1-3:d mb1-4:w mb1-5:d mb2-1:u mb2-2:d mb2-3:d mb2-4:d mb3-1:d mb3-2:d mb3-3:u mb3-4:ds mb3-5:w " +
+   "hs-1:d hs-2:w hs-3:u hs-4:d wg-1:d wg-2:u wg-3:w wg-t1:us np-1:d np-2:us np-3:u np-t1:w sm-1:d sm-2:u sm-3:d sm-t1:ds " +
+   "mb1-1:d mb1-2:u mb1-3:d mb1-4:w mb1-5:d mb2-1:u mb2-2:d mb2-3:d mb2-4:ds mb3-1:d mb3-2:d mb3-3:u mb3-4:ds mb3-5:w " +
    "mb4-1:d mb4-2:d mb4-3:us mb4-4:w mb4-5:w mb4-6:d " +
-   "op1-1:d op1-2:w op1-3:d op1-t1:w op2-1:d op2-2:d op2-3:u op2-4:w op3-1:w op3-2:u op3-3:us op3-4:d op4-1:us op4-2:d op4-3:w op4-4:d " +
-   "lg1-1:u lg1-2:d lg1-3:w lg1-4:w lg2-1:w lg2-2:u lg2-3:d lg2-4:d lg3-1:u lg3-2:us lg3-3:d lg4-1:u lg4-2:d lg4-3:ws " +
+   "op1-1:d op1-2:w op1-3:d op1-t1:w op2-1:d op2-2:d op2-3:us op2-4:w op3-1:w op3-2:u op3-3:us op3-4:d op4-1:us op4-2:d op4-3:w op4-4:d " +
+   "lg1-1:u lg1-2:d lg1-3:w lg1-4:w lg2-1:w lg2-2:u lg2-3:ds lg2-4:d lg3-1:u lg3-2:us lg3-3:d lg4-1:u lg4-2:d lg4-3:ws " +
    "lg5-1:u lg5-2:d lg5-3:us lg5-4:d " +
-   "so1-1:d so1-2:d so1-3:u so1-4:w so2-1:w so2-2:d so2-3:d so2-4:u so3-1:u so3-2:us so3-3:d so3-4:w " +
+   "so1-1:d so1-2:d so1-3:u so1-4:w so2-1:ws so2-2:d so2-3:d so2-4:u so3-1:u so3-2:us so3-3:d so3-4:w " +
    "so4-1:d so4-2:d so4-3:us so4-4:w so5-1:u so5-2:w so5-3:us so5-4:d " +
    "dn1-1:d dn1-2:d dn1-3:u dn1-4:w dn3-1:d dn3-2:d dn3-3:us dn3-4:w dn4-1:d dn4-2:u dn4-3:ds dn4-4:w " +
-   "dn5-1:d dn5-2:u dn5-3:us dn5-4:w mg-1:u mg-2:d mg-3:d mg-4:w " +
-   "opm-1:d opm-2:w opm-3:u opm-4:d opf-1:u opf-2:ds opf-3:d opf-4:w ae-1:u ae-2:d ae-3:d ae-4:w ar-1:d ar-2:us ar-3:u ar-4:w " +
-   "mc-1:u mc-2:d mc-3:d mc-4:w mbc-1:d mbc-2:us mbc-3:u mbc-4:w " +
-   "sl-1:u sl-2:us sl-3:d sl-4:w at-1:d at-2:u at-3:d at-4:w sb-1:w sb-2:d sb-3:u sb-4:d dk-1:d dk-2:u dk-3:u dk-4:w lc-1:u lc-2:d lc-3:d lc-4:w")
+   "dn5-1:d dn5-2:u dn5-3:us dn5-4:w mg-1:u mg-2:ds mg-3:d mg-4:w " +
+   "opm-1:d opm-2:w opm-3:us opm-4:d opf-1:u opf-2:ds opf-3:d opf-4:w ae-1:u ae-2:ds ae-3:d ae-4:w ar-1:d ar-2:us ar-3:u ar-4:w " +
+   "mc-1:u mc-2:d mc-3:ds mc-4:w mbc-1:d mbc-2:us mbc-3:u mbc-4:w " +
+   "sl-1:u sl-2:us sl-3:d sl-4:w at-1:ds at-2:u at-3:d at-4:w sb-1:w sb-2:d sb-3:u sb-4:d dk-1:d dk-2:us dk-3:u dk-4:w lc-1:u lc-2:d lc-3:ds lc-4:w")
     .split(" ").forEach(function (p) { var kv = p.split(":"); TASK_META[kv[0]] = { u: "udw".indexOf(kv[1].charAt(0)), spot: kv[1].indexOf("s") > 0 }; });
+  /* Choices that matter (Dec 2026 audit): from Level 2, the first risky (0 point) answer in a client shift brings an
+     upset message from the client about that task. It pops in at the desk as an urgent "on the spot" task.
+     {f} is the client's first name, {t} the title of the task that went wrong. Half XP, like the mode tasks. */
+  var UPSET = [
+    { id: "upset-a", title: "What went wrong?", msg: "I saw how “{t}” went. I'm not happy. What happened?",
+      notes: ["Your answer on “{t}” was a risky move.", "{f} found out before you said anything.", "The best move for that task is in your feedback."],
+      options: [
+        { t: "Say plainly what you did and why it was wrong, what you'll fix today, and what you'll check next time.", r: 3,
+          why: "This is what a client needs: the facts, the fix and how you'll stop it happening again. No excuses and no drama." },
+        { t: "Say sorry, explain what you did, and ask {f} what they would like you to do now to fix the problem.", r: 2,
+          why: "Honest, but you left the fix to {f}. Come with your own plan, then ask if they agree." },
+        { t: "Send a long apology about how bad you feel, and promise it will never happen again, with no details.", r: 1,
+          why: "Feelings without facts don't help. {f} still doesn't know what happened or what you'll do about it." },
+        { t: "Explain that the notes were unclear and the tool was confusing, so the problem wasn't really your fault.", r: 0,
+          why: "Blaming the notes or the tool makes {f} trust you less. Say what you did and how you'll fix it." }
+      ],
+      tip: "Report a mistake fast: what happened, what you did to fix it, and what you'll do differently." },
+    { id: "upset-b", title: "Can I still count on you?", msg: "After “{t}”, I'm a bit worried. Can I still count on you for tasks like this?",
+      notes: ["Your answer on “{t}” was a risky move.", "{f} wants to keep working with you, but needs to feel sure."],
+      options: [
+        { t: "Say you understand. Name the check you'll add, and offer to send your next task like this for review.", r: 3,
+          why: "Trust comes back with a clear step {f} can see. A check, plus a review of your next one, shows you learned." },
+        { t: "Say you understand the worry, and promise to be much more careful with every task like this from now on.", r: 2,
+          why: "Kind, but “more careful” is hard to check. Name a step {f} can see, like a checklist or a review." },
+        { t: "Ask for another chance, and explain that you're still learning, so a few mistakes are normal at the start.", r: 1,
+          why: "Being new is true, but it puts the problem on {f}. Show what you will do differently." },
+        { t: "Say it was a small thing that most clients wouldn't even mind, and go back to your other tasks.", r: 0,
+          why: "Calling it small tells {f} you don't see the risk. That worries a client more than the mistake." }
+      ],
+      tip: "After a mistake, name one clear step you'll add, so the client can see the change." },
+    { id: "upset-c", title: "“Call me when you can”", msg: "Call me when you can. It's about “{t}”.",
+      notes: ["Your answer on “{t}” was a risky move.", "{f} likes to talk about problems on a call.", "Your other tasks can wait a few minutes."],
+      options: [
+        { t: "Take two minutes to note the facts and your fix, then call {f} soon and go through them calmly.", r: 3,
+          why: "A fast call with the facts ready is the best of both. {f} hears it from you, clearly, with a plan." },
+        { t: "Call {f} right away and explain it all from memory, then work out the fix together while you're on the call.", r: 2,
+          why: "Fast is good, but without notes you may forget facts or guess. Two minutes to prepare makes the call clearer." },
+        { t: "Reply with a long written explanation instead, so you don't have to talk about it on the phone.", r: 1,
+          why: "{f} asked for a call. A long message avoids the talk, and a problem needs a quick two-way talk." },
+        { t: "Wait until the end of the day to call, so {f} has some time to calm down before you talk.", r: 0,
+          why: "Waiting makes it worse. {f} keeps worrying, and may hear about it from someone else first." }
+      ],
+      tip: "When a client asks for a call about a problem, call soon. Have the facts and your fix ready." }
+  ];
+  UPSET.forEach(function (u) { TASK_META[u.id] = { u: 0, spot: true }; });
+  function upsetScene(c, from) {
+    var f = firstName(c), u = UPSET[Math.floor(Math.random() * UPSET.length)];
+    var t = from.title.replace(/^[“"']+|[”"']+$/g, ""); /* the message puts its own quotes around the title */
+    var fill = function (x) { return x.replace(/\{f\}/g, f).replace(/\{t\}/g, t); };
+    return { id: u.id, upset: from.id, about: t, type: "Judgment call", title: u.title, tags: [], lesson: "mistakes", client: c, who: { name: c.name, biz: c.biz, color: c.color, initials: c.initials },
+      msg: fill(u.msg), notes: u.notes.map(fill), tip: fill(u.tip),
+      options: u.options.map(function (o) { return { t: fill(o.t), r: o.r, why: fill(o.why) }; }) };
+  }
   var PRIO = [
     { name: "Urgent", cls: "pr-u", why: "Urgent work comes first: something is broken, unsafe, costing money, or someone is waiting right now." },
     { name: "Today", cls: "pr-d", why: "Same-day work comes before this week's: it has a deadline today or tomorrow." },
@@ -9332,6 +9390,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function lineOf(c) { for (var i = 0; i < LINES.length; i++) if (LINES[i].clientIds.indexOf(c.id) > -1) return LINES[i].id; return "admin"; }
   function appOf(sc) {
     var kit = LINE_APPS[lineOf(sc.client)] || LINE_APPS.admin;
+    if (sc.upset) return kit.boss;
     if (sc.kind === "call") return "phone";
     if (sc.kind === "order" || sc.kind === "spot") return kit.work;
     if (kit === LINE_APPS.smm && /comment|\bDM\b|story|reporter|tagged/i.test(sc.msg)) return kit.cust;
@@ -9360,7 +9419,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     var lv = run.client.level, d = { picks: [], arrived: {}, at: {}, fresh: {}, clock: 8 * 60, prio: lv >= 2, spotNow: "", nudge: "", pts: 0 };
     run.desk = d;
     run.scenes.forEach(function (s, i) {
-      if (lv === 1 ? i > 0 : lv >= 3 && metaOf(s.id).spot) return;
+      if (lv === 1 ? i > 0 : metaOf(s.id).spot) return;
       d.arrived[s.id] = true; d.fresh[s.id] = true; d.at[s.id] = d.clock - (lv === 1 ? 0 : (run.scenes.length - i) * 4);
     });
   }
@@ -9423,7 +9482,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     h += '<p class="acc-how">' + (c.level === 1
       ? "Tasks arrive one at a time. Open each notification, do the task, and the next one comes in."
       : "All of today's tasks arrive at once. You choose what to do first, and your order counts toward the score." +
-        (c.level >= 3 ? " Watch for a message that pops in mid-shift." : "")) + "</p></div>";
+        " Watch for a message that pops in mid-shift.") + "</p></div>";
     return h;
   }
 
@@ -9464,7 +9523,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
     h += '<section class="desk-hero' + (pend.length ? "" : " idle") + '" aria-hidden="true">' + deskSceneSVG(c, freshKeys, run.idx, run.scenes.length, run.idx ? run.points[run.idx - 1] : undefined, run.points) + '<span class="d-clock mono">' + clockText(d.clock) + "</span></section>";
     if (d.spotNow) {
       var ss = find(run.scenes, d.spotNow);
-      h += '<div class="spot-ban" role="status"><span class="ring" aria-hidden="true"></span><span><b>New message:</b> ' + first + " sent something on " + APPS[appOf(ss)].name + ". Is it more urgent than your other tasks?</span></div>";
+      h += '<div class="spot-ban" role="status"><span class="ring" aria-hidden="true"></span><span><b>New message:</b> ' + first + (ss.upset ? " wants to talk about “" + ss.about + "”." : " sent something on " + APPS[appOf(ss)].name + ".") + " Is it more urgent than your other tasks?</span></div>";
     }
     if (d.nudge) {
       var nb = d.nudge.split(":"), done = find(run.scenes, nb[0]), skipped = find(run.scenes, nb[1]);
@@ -9784,7 +9843,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function artKind(sc) {
     if (sc.kind === "call") return "phone";
     if (sc.kind === "fix") return "checklist";
-    if (sc.kind === "build") return "chat";
+    if (sc.kind === "build" || sc.upset) return "chat";
     if (sc.kind === "sort") return "inbox";
     if (sc.kind === "order") return "checklist";
     if (sc.kind === "spot") return "review";
@@ -9806,7 +9865,7 @@ html.calm .w-btns .btn.big, html.calm .ladder li.cur .dot { animation: none !imp
   function chatText(sc) {
     if (sc.kind === "build") return ["Clear message", "Unclear message", "Causes trouble"];
     var m = (sc.title + " " + (sc.msg || "") + " " + (sc.quote || "")).match(/\b(patient|player|student|parent|daughter|son|mother|father)s?\b/i);
-    var p = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : /^(medical|dent)$/.test(sceneLine(sc)) ? "Patient" : "Customer";
+    var p = sc.upset ? "Client" : m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : /^(medical|dent)$/.test(sceneLine(sc)) ? "Patient" : "Customer";
     return [p + " is happy", p + " is unsure", p + " is upset"];
   }
   var REACT = {
