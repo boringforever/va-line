@@ -1093,13 +1093,13 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
           msg: "Hi! Can you clean up my inbox? It's a mess and I keep missing orders. Thank you!!",
           notes: ["About 1,400 emails, 212 unread", "Order emails, supplier invoices, newsletters and customer questions are all mixed together"],
           options: [
-            { t: "Reply with a few quick questions: what counts as an order email, what 'clean' means to her, what must never be deleted, and how fast orders need an answer. Offer a simple label setup for her to approve.", r: 3,
+            { t: "Ask a few quick questions first: what counts as an order, and what must never be deleted.", r: 3,
                why: "Short, specific questions turn a vague task into a clear one. She also stays in control of what gets moved or removed." },
-            { t: "Start sorting right away: create labels for Orders, Suppliers and Questions, move emails into them, and archive the newsletters. Nothing gets deleted, the order emails become easy to spot straight away, and you can send her a summary when you're done so she knows what changed.", r: 2,
+            { t: "Make labels for Orders, Suppliers and Questions, move the emails in, and send her a summary.", r: 2,
                why: "Good initiative, and nothing gets deleted. But you are guessing what she cares about, so some emails may land in the wrong place." },
-            { t: "Reply 'Sure! Send me what you need me to do and I'll get started.' It's friendly and fast, and it gives her room to explain what she wants without you assuming anything. Clients like VAs who don't overthink simple asks.", r: 1,
+            { t: "Reply: “Sure! Just send me what you need me to do, and I'll get started.”", r: 1,
                why: "Polite, but it hands the thinking back to a busy client. She already told you the problem: missed orders." },
-            { t: "Delete everything older than three months so the inbox looks clean. A cleared inbox makes new orders easy to spot, and anything that old is unlikely to matter.", r: 0,
+            { t: "Delete everything older than three months, so the inbox looks clean and new orders stand out.", r: 0,
                why: "Deleting without asking is the fastest way to lose a client's trust. Old emails can hold invoices, supplier terms and repeat customers." }
           ],
           tip: "A vague task is a question in disguise. Ask two or three sharp questions, then confirm the plan before you touch anything."
@@ -9695,6 +9695,14 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
       });
       return h;
     },
+    /* A patient file with check boxes, next to the patient's ID card (intake, insurance and records tasks). */
+    form: function (sc, col) {
+      var h = card(20, 10, 190, 120, 0, '<rect x="20" y="10" width="190" height="20" rx="9" fill="' + col + '"/><rect x="20" y="22" width="190" height="8" fill="' + col + '"/>' + bars(32, 17, [70], "#fff"));
+      for (var i = 0; i < 3; i++) h += '<g class="ent" style="--k:' + (i + 1) + '"><rect x="32" y="' + (40 + i * 20) + '" width="12" height="12" rx="3" fill="var(--art-wall)"/>' + bars(52, 42 + i * 20, [120 - i * 22, 80 - i * 14], "#94a3b8", 5) + "</g>";
+      h += card(224, 22, 120, 96, 1, '<rect x="224" y="22" width="120" height="18" rx="9" fill="' + col + '"/><rect x="224" y="32" width="120" height="8" fill="' + col + '"/>' + bustAt(232, 48, 36, personLook(sc.id)) +
+        bars(274, 54, [56, 40, 48], "#94a3b8") + '<path d="M284 92 l10 -4 l10 4 v8 c0 6 -5 10 -10 12 c-5 -2 -10 -6 -10 -12 Z" fill="#5a7fe0"/>');
+      return h;
+    },
     checklist: function (sc, col) {
       var h = "";
       for (var i = 0; i < 4; i++) {
@@ -9722,7 +9730,26 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     if (sc.kind === "sort") return "inbox";
     if (sc.kind === "order") return "checklist";
     if (sc.kind === "spot") return "review";
-    return LINE_ART[sceneLine(sc)] || "invoice";
+    /* Match the task, not only the line (Dec 2026): scheduling shows a calendar, support tasks with no customer
+       show the inbox or a document, and medical paperwork shows a patient file instead of a calendar. */
+    var line = sceneLine(sc), has = function (t) { return sc.tags.indexOf(t) > -1; };
+    var person = !!sc.quote || /“/.test(sc.msg || "");
+    if ((has("schedule") || has("exec-calendar") || has("adm-booking")) && !has("exec-travel")) return "calendar";
+    if (line === "support") return has("kb") ? "review" : person ? "chat" : "inbox";
+    if (line === "medical") {
+      if (has("intake")) return "form";
+      if (has("messages") || has("chat")) return "chat";
+      return /\bclaims?\b/i.test(sc.title + " " + sc.msg) ? "claim" : "form";
+    }
+    if (has("exec-expenses") && !has("exec-inbox")) return "invoice";
+    return LINE_ART[line] || "invoice";
+  }
+  /* Who the chat picture's labels talk about: the person named in the task, else a patient or a customer. */
+  function chatText(sc) {
+    if (sc.kind === "build") return ["Clear message", "Unclear message", "Causes trouble"];
+    var m = (sc.title + " " + (sc.msg || "") + " " + (sc.quote || "")).match(/\b(patient|player|student|parent|daughter|son|mother|father)s?\b/i);
+    var p = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : /^(medical|dent)$/.test(sceneLine(sc)) ? "Patient" : "Customer";
+    return [p + " is happy", p + " is unsure", p + " is upset"];
   }
   var REACT = {
     3: '<g class="react"><rect x="250" y="6" width="100" height="38" rx="12" fill="#10b981"/><circle cx="270" cy="25" r="10" fill="#fff"/><path d="M265 25 l3.6 3.6 l6.4 -7" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="314" y="29.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Done</text></g>',
@@ -9737,6 +9764,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
      amber or red. Labels stay short and plain. */
   var OUT_COL = { 3: "#10b981", 2: "#10b981", 1: "#f59e0b", 0: "#ef4444" };
   function outPill(x, y, w, text, col, k) {
+    w = Math.max(w, Math.round(text.length * 6 + 16)); x = Math.min(x, 356 - w);
     return '<g class="act" style="--k:' + (k || 0) + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="' + col + '"/>' +
       '<text x="' + (x + w / 2) + '" y="' + (y + 15) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">' + text + "</text></g>";
   }
@@ -9751,7 +9779,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   }
   function outMark(ok, cx, cy, r, col, k) { return ok ? outCheck(cx, cy, r, col, k) : outCross(cx, cy, r, col, k); }
   var OUT_TEXT = {
-    calendar: ["Booked", "Check it again", "Double-booked"], chat: ["Customer is happy", "Customer is unsure", "Customer is upset"],
+    calendar: ["Booked", "Check it again", "Double-booked"], chat: ["Customer is happy", "Customer is unsure", "Customer is upset"], form: ["All checked", "Check it again", "Problem for the patient"],
     inbox: ["Inbox sorted", "Some still waiting", "Missed something"], shop: ["Order fixed", "Not quite right", "Wrong move"],
     invoice: ["Sent", "Check the details", "Wrong details"], phone: ["Meeting booked", "Call went flat", "Call lost"],
     claim: ["PAID", "PENDING", "DENIED"], dashboard: ["Back on track", "Still slow", "Problem found"],
@@ -9813,13 +9841,18 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
     checklist: function (ok, col, txt) {
       return (ok ? "" : outCross(58, 115.5, 9, col, 0)) + outPill(118, 56, 124, txt, col, 1);
     },
+    form: function (ok, col, txt) {
+      return (ok ? outCheck(38, 46, 7, col, 0) + outCheck(38, 66, 7, col, 1) + outCheck(38, 86, 7, col, 2)
+        : '<ellipse class="act shake" cx="104" cy="68" rx="82" ry="11" fill="none" stroke="' + col + '" stroke-width="3"/>' + outCross(38, 66, 8, col, 1)) +
+        outPill(34, 104, 120, txt, col, 3);
+    },
     review: function (ok, col, txt) {
       return (ok ? outCheck(168, 39.5, 8, col, 0) + outCheck(158, 81.5, 8, col, 1)
         : '<ellipse class="act shake" cx="118" cy="105" rx="70" ry="10" fill="none" stroke="' + col + '" stroke-width="3"/>') + outPill(58, 112, 112, txt, col, 2);
     }
   };
-  function outcomeSVG(kind, pts) {
-    var f = OUTCOME[kind], txt = OUT_TEXT[kind];
+  function outcomeSVG(kind, pts, sc) {
+    var f = OUTCOME[kind], txt = kind === "chat" && sc ? chatText(sc) : OUT_TEXT[kind];
     if (!f || !txt) return "";
     var i = pts >= 2 ? 0 : pts === 1 ? 1 : 2;
     return '<g class="outcome">' + f(pts >= 2, OUT_COL[pts], txt[i]) + "</g>";
@@ -9828,7 +9861,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   function sceneArtHTML(sc) {
     var col = "var(" + (sc.who && sc.who.color || sc.client.color || "--accent") + ")", kind = artKind(sc);
     var settled = run.picked !== null || (sc.kind === "call" && run.turn > 0) || (sc.kind === "order" && run.sel.length > 0) || (sc.kind === "spot" && Object.keys(run.spots).length > 0);
-    var react = run.picked !== null && run.fb ? outcomeSVG(kind, run.fb.pts) : sc.kind === "call" && run.callPicks[run.turn - 1] ? REACT[run.callPicks[run.turn - 1].r] : "";
+    var react = run.picked !== null && run.fb ? outcomeSVG(kind, run.fb.pts, sc) : sc.kind === "call" && run.callPicks[run.turn - 1] ? REACT[run.callPicks[run.turn - 1].r] : "";
     var bad = run.picked !== null && run.fb && run.fb.pts < 2;
     return '<div class="task-art art-' + kind + (settled ? " settled" : "") + (bad ? " out-bad" : "") + '" aria-hidden="true"><svg viewBox="0 0 360 140" preserveAspectRatio="xMidYMid meet">' + ART[kind](sc, col) + (react || "") + "</svg></div>";
   }
