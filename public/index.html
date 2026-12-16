@@ -979,11 +979,12 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
   "use strict";
 
   var XP_PER_POINT = 10;
-  /* Quick daily tasks (ROUTINE) give half XP (owner's request, Dec 2026), so ranks come mainly from client shifts. */
-  var QUICK_XP_PER_POINT = 5, routineIds = null;
+  /* Quick daily tasks (ROUTINE) and the tasks made for Ways to play modes (Inbox Zero, Write it yourself, Fix the SOP,
+     Week story, Job interview) give half XP (owner's request, Dec 2026), so ranks come mainly from client shifts. */
+  var QUICK_XP_PER_POINT = 5, routineIds = null, MODE_IDS = /^(fix-|inbox-|bld-|story-|job-)/;
   function xpPer(id) {
     if (!routineIds) { routineIds = {}; ROUTINE.scenes.forEach(function (s) { routineIds[s.id] = 1; }); }
-    return routineIds[id] ? QUICK_XP_PER_POINT : XP_PER_POINT;
+    return routineIds[id] || MODE_IDS.test(id) ? QUICK_XP_PER_POINT : XP_PER_POINT;
   }
   var LS_KEY = "va-line-progress-v1";
 
@@ -8624,7 +8625,7 @@ span.chunk.false { background: var(--r-weak-bg); border-bottom: 2px solid var(--
         "<li><span>Pick a line and a client, or start a goal from today's list.</span></li>" +
         "<li><span>Read the task. Some are clear, some are vague, and some are traps.</span></li>" +
         "<li><span>Most tasks are A, B, C or D. Others ask you to put steps in order or spot the mistakes in a draft.</span></li>" +
-        "<li><span>With a client, the best move earns 30 XP, a good one 20, a weak one 10, a risky one 0. Quick tasks from your goals give half.</span></li>" +
+        "<li><span>With a client, the best move earns 30 XP, a good one 20, a weak one 10, a risky one 0. Quick tasks and the extra ways to play give half.</span></li>" +
         "<li><span>It gets harder as you go. Level 1 has free hints, Level 3 adds a timer, and Level 4 ends your shift after two risky moves.</span></li>" +
         "<li><span>Finish a client for a score. 50% earns a star, 85% earns three. Retry any time.</span></li></ol></section>";
     }
